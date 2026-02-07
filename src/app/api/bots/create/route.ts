@@ -72,12 +72,32 @@ export async function POST(
       personality || "You are a helpful AI assistant. Be concise and friendly."
     );
 
-    // ─── Check Bot Limit ──────────────────────────────
-    const { data: profile } = await supabase
+    // ─── Ensure Profile Exists ─────────────────────────
+    // The trigger should create a profile on signup, but we
+    // defensively upsert here in case it didn't fire.
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("plan, max_bots")
       .eq("id", user.id)
       .single();
+
+    if (profileError || !profile) {
+      console.log("Profile not found for user, creating one:", user.id);
+      const { error: upsertError } = await supabase
+        .from("profiles")
+        .upsert({
+          id: user.id,
+          email: user.email ?? "",
+        });
+
+      if (upsertError) {
+        console.error("Failed to create profile:", upsertError);
+        return NextResponse.json(
+          { success: false, error: "Failed to set up user profile. Please try again." },
+          { status: 500 }
+        );
+      }
+    }
 
     const plan: Plan = (profile?.plan as Plan) || "free";
     const maxBots = profile?.max_bots ?? PLAN_LIMITS[plan];
@@ -113,9 +133,14 @@ export async function POST(
       .single();
 
     if (insertError || !bot) {
-      console.error("Bot insert error:", insertError);
+      console.error("Bot insert error:", JSON.stringify(insertError, null, 2));
       return NextResponse.json(
-        { success: false, error: "Failed to create bot" },
+        {
+          success: false,
+          error: insertError?.message
+            ? `Failed to create bot: ${insertError.message}`
+            : "Failed to create bot",
+        },
         { status: 500 }
       );
     }
