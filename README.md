@@ -84,14 +84,14 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
 
 | Variable | Description | Where to Find |
 |----------|------------|---------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL | Supabase Dashboard → Settings → API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public key | Supabase Dashboard → Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side only) | Supabase Dashboard → Settings → API |
+| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL | Supabase Dashboard → Settings → API Keys |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (safe for browser) | Supabase Dashboard → Settings → API Keys → Publishable key |
+| `SUPABASE_SECRET_KEY` | Supabase secret key (server-side only) | Supabase Dashboard → Settings → API Keys → Secret key |
 | `BOT_HOST_URL` | URL of the Bot Manager API on your GCP VM | e.g., `https://bothost.openclaw.com` |
 | `BOT_HOST_API_KEY` | Shared secret to authenticate dashboard → Bot Manager calls | Generate a long random string |
 | `CRON_SECRET` | Secret for Vercel Cron job authentication | Generate a long random string |
 
-> **Security:** `SUPABASE_SERVICE_ROLE_KEY`, `BOT_HOST_API_KEY`, and `CRON_SECRET` are server-side only. Never prefix them with `NEXT_PUBLIC_`.
+> **Security:** `SUPABASE_SECRET_KEY`, `BOT_HOST_API_KEY`, and `CRON_SECRET` are server-side only. Never prefix them with `NEXT_PUBLIC_`.
 
 ---
 
