@@ -10,17 +10,22 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface BotConfig {
+  systemPrompt: string;
+  temperature: number;
+  maxTokens: number;
+}
+
 export interface Bot {
   id: string;
   user_id: string;
-  bot_name: string;
-  telegram_token: string;
-  telegram_username: string | null;
-  personality: string;
+  name: string;
   status: BotStatus;
-  error_message: string | null;
-  pm2_process_name: string | null;
-  last_health_check: string | null;
+  telegram_token: string;
+  telegram_bot_username: string | null;
+  bot_config: BotConfig;
+  api_key: string | null;
+  host_server: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -36,7 +41,7 @@ export interface BotLog {
 
 // ─── Enums / Unions ──────────────────────────────────────
 
-export type BotStatus = "starting" | "running" | "stopped" | "error";
+export type BotStatus = "running" | "stopped" | "error" | "deleted";
 
 export type BotEvent =
   | "started"
@@ -76,8 +81,8 @@ export interface BotActionRequest {
 }
 
 export interface UpdateBotConfigRequest {
-  bot_name?: string;
-  personality?: string;
+  name?: string;
+  bot_config?: Partial<BotConfig>;
 }
 
 // ─── Bot Host Types (GCP VM API) ─────────────────────────
@@ -91,20 +96,22 @@ export interface BotHostStartParams {
 
 export interface BotHostStatusResponse {
   bots: Array<{
-    name: string;
+    processName: string;
+    botId: string;
     status: string;
-    cpu: number;
+    pid: number;
     memory: number;
-    uptime: number;
+    cpu: number;
     restarts: number;
   }>;
   count: number;
 }
 
 export interface BotHostHealthResponse {
-  status: "healthy" | "unhealthy";
-  totalBots: number;
-  onlineBots: number;
+  status: string;
+  timestamp?: string;
+  totalBots?: number;
+  onlineBots?: number;
   uptime: number;
   error?: string;
 }

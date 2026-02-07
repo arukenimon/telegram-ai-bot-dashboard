@@ -19,30 +19,61 @@ async function callBotHost<T>(
   method: string = "POST",
   body?: Record<string, unknown>
 ): Promise<T> {
-  const res = await fetch(`${BOT_HOST_URL}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": BOT_HOST_API_KEY,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const url = `${BOT_HOST_URL}${path}`;
+  console.log(`[bot-host] ${method} ${url}`);
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": BOT_HOST_API_KEY,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (networkError: unknown) {
+    const message =
+      networkError instanceof Error ? networkError.message : "Network error";
+    console.error(`[bot-host] Network error calling ${url}:`, message);
+    throw new Error(`Bot host unreachable: ${message}`);
+  }
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ error: "Unknown error" }));
-    throw new Error(
-      (error as { error?: string }).error || `Bot host returned ${res.status}`
+    const errorBody = await res.text().catch(() => "No response body");
+    console.error(
+      `[bot-host] ${method} ${url} returned ${res.status}:`,
+      errorBody
     );
+    let errorMessage = `Bot host returned ${res.status}`;
+    try {
+      const parsed = JSON.parse(errorBody);
+      if (parsed.error) errorMessage = parsed.error;
+    } catch {
+      // Not JSON — extract meaningful text from HTML or use status
+      const match = errorBody.match(/<pre>(.*?)<\/pre>/);
+      if (match) {
+        errorMessage = match[1];
+      } else if (res.status === 404) {
+        errorMessage = `Route not found: ${method} ${path}`;
+      }
+    }
+    throw new Error(errorMessage);
   }
 
   return res.json() as Promise<T>;
 }
 
 // ─── Public API ──────────────────────────────────────────
+// Routes match the openclaw-bot-host Express API:
+//   POST   /bots/:botId/start
+//   POST   /bots/:botId/stop
+//   POST   /bots/:botId/restart
+//   GET    /bots/:botId/status
+//   GET    /bots
 
 export async function startBot(params: BotHostStartParams) {
-  return callBotHost("/bots/start", "POST", {
-    botId: params.botId,
+  return callBotHost(`/bots/${params.botId}/start`, "POST", {
     botName: params.botName,
     telegramToken: params.telegramToken,
     botConfig: params.botConfig ?? {},
@@ -50,19 +81,20 @@ export async function startBot(params: BotHostStartParams) {
 }
 
 export async function stopBot(botId: string) {
-  return callBotHost("/bots/stop", "POST", { botId });
+  return callBotHost(`/bots/${botId}/stop`, "POST");
 }
 
 export async function restartBot(botId: string) {
-  return callBotHost("/bots/restart", "POST", { botId });
+  return callBotHost(`/bots/${botId}/restart`, "POST");
 }
 
 export async function deleteBot(botId: string) {
-  return callBotHost(`/bots/${botId}`, "DELETE");
+  // Bot host uses stop to remove the process — there's no separate DELETE route
+  return callBotHost(`/bots/${botId}/stop`, "POST");
 }
 
 export async function getBotHostStatus(): Promise<BotHostStatusResponse> {
-  return callBotHost<BotHostStatusResponse>("/bots/status", "GET");
+  return callBotHost<BotHostStatusResponse>("/bots", "GET");
 }
 
 export async function getHostHealth(): Promise<BotHostHealthResponse> {

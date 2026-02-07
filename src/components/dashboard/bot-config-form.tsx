@@ -17,8 +17,8 @@ interface BotConfigFormProps {
  * Token is immutable after creation for security.
  */
 export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
-  const [botName, setBotName] = useState(bot.bot_name);
-  const [personality, setPersonality] = useState(bot.personality);
+  const [botName, setBotName] = useState(bot.name);
+  const [personality, setPersonality] = useState(bot.bot_config?.systemPrompt || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const supabase = createClient();
@@ -32,8 +32,11 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
       const { error: updateError } = await supabase
         .from("bots")
         .update({
-          bot_name: botName.trim(),
-          personality: personality.trim(),
+          name: botName.trim(),
+          bot_config: {
+            ...bot.bot_config,
+            systemPrompt: personality.trim(),
+          },
           updated_at: new Date().toISOString(),
         })
         .eq("id", bot.id);

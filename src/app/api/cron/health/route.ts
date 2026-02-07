@@ -55,7 +55,7 @@ export async function GET(
     // ─── Get All Active Bots from Supabase ────────────
     const { data: dbBots } = await supabase
       .from("bots")
-      .select("id, status, pm2_process_name")
+      .select("id, status")
       .not("status", "eq", "deleted");
 
     if (!dbBots) {
@@ -65,14 +65,14 @@ export async function GET(
     // Build a map of PM2 process statuses
     const pm2StatusMap = new Map<string, string>();
     for (const proc of hostStatus.bots) {
-      pm2StatusMap.set(proc.name, proc.status);
+      pm2StatusMap.set(proc.processName, proc.status);
     }
 
     let syncCount = 0;
 
     // ─── Sync Discrepancies ───────────────────────────
     for (const bot of dbBots) {
-      const processName = bot.pm2_process_name || `bot-${bot.id}`;
+      const processName = `bot-${bot.id}`;
       const pm2Status = pm2StatusMap.get(processName);
 
       // Map PM2 status to our status
@@ -93,11 +93,7 @@ export async function GET(
           .from("bots")
           .update({
             status: expectedStatus,
-            last_health_check: new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            ...(expectedStatus === "error"
-              ? { error_message: "Process not found or crashed (detected by health check)" }
-              : { error_message: null }),
           })
           .eq("id", bot.id);
 
@@ -110,10 +106,10 @@ export async function GET(
 
         syncCount++;
       } else {
-        // Just update last_health_check timestamp
+        // Just update the timestamp
         await supabase
           .from("bots")
-          .update({ last_health_check: new Date().toISOString() })
+          .update({ updated_at: new Date().toISOString() })
           .eq("id", bot.id);
       }
     }

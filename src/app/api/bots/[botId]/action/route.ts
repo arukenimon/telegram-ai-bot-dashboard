@@ -71,10 +71,10 @@ export async function POST(
       case "start":
         await startBot({
           botId: bot.id,
-          botName: bot.bot_name,
+          botName: bot.name,
           telegramToken: bot.telegram_token,
-          botConfig: {
-            systemPrompt: bot.personality,
+          botConfig: bot.bot_config ?? {
+            systemPrompt: "You are a helpful AI assistant.",
             temperature: 0.7,
             maxTokens: 1024,
           },
@@ -83,8 +83,6 @@ export async function POST(
           .from("bots")
           .update({
             status: "running",
-            error_message: null,
-            pm2_process_name: `bot-${bot.id}`,
             updated_at: new Date().toISOString(),
           })
           .eq("id", bot.id);
@@ -107,7 +105,6 @@ export async function POST(
           .from("bots")
           .update({
             status: "running",
-            error_message: null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", bot.id);
@@ -150,14 +147,16 @@ export async function POST(
         .from("bots")
         .update({
           status: "error",
-          error_message: errorMessage,
           updated_at: new Date().toISOString(),
         })
         .eq("id", bot.id);
     }
 
     return NextResponse.json(
-      { success: false, error: `Failed to ${action} bot` },
+      {
+        success: false,
+        error: `Failed to ${action} bot: ${errorMessage}`,
+      },
       { status: 500 }
     );
   }

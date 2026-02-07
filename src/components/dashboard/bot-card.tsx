@@ -36,23 +36,18 @@ export function BotCard({ bot, onAction, actionLoading }: BotCardProps) {
               <Badge status={bot.status} />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-white">{bot.bot_name}</h3>
+              <h3 className="font-semibold text-white">{bot.name}</h3>
               <p className="mt-0.5 text-sm text-gray-500">
-                {truncate(bot.personality, 60)}
+                {truncate(bot.bot_config?.systemPrompt || "No personality set", 60)}
               </p>
-              {bot.telegram_username && (
+              {bot.telegram_bot_username && (
                 <p className="mt-1 text-xs text-gray-600">
-                  @{bot.telegram_username}
+                  @{bot.telegram_bot_username}
                 </p>
               )}
               <p className="mt-1 text-xs text-gray-600">
                 Created {formatDate(bot.created_at)}
               </p>
-              {bot.error_message && (
-                <p className="mt-1 text-xs text-red-400">
-                  {bot.error_message}
-                </p>
-              )}
             </div>
           </div>
 
@@ -120,7 +115,7 @@ export function BotCard({ bot, onAction, actionLoading }: BotCardProps) {
       >
         <p className="text-sm text-gray-400">
           Are you sure you want to permanently delete{" "}
-          <strong className="text-white">{bot.bot_name}</strong>? This action
+          <strong className="text-white">{bot.name}</strong>? This action
           cannot be undone and the bot will stop responding on Telegram.
         </p>
         <div className="mt-6 flex justify-end gap-3">

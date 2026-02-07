@@ -99,15 +99,20 @@ export async function POST(
     }
 
     // ─── Insert Bot Record ────────────────────────────
+    const botConfig = {
+      systemPrompt: sanitizedPersonality,
+      temperature: 0.7,
+      maxTokens: 1024,
+    };
+
     const { data: bot, error: insertError } = await supabase
       .from("bots")
       .insert({
         user_id: user.id,
-        bot_name: name.trim(),
+        name: name.trim(),
         telegram_token: telegramToken.trim(),
-        personality: sanitizedPersonality,
-        status: "starting",
-        pm2_process_name: null, // Will be set after PM2 starts
+        bot_config: botConfig,
+        status: "stopped",
       })
       .select()
       .single();
@@ -120,17 +125,15 @@ export async function POST(
       );
     }
 
-    // ─── Start Bot on GCP VM ──────────────────────────
+    // ─── Try to Start Bot on GCP VM ────────────────────
+    let botStatus: "running" | "stopped" = "stopped";
+
     try {
       await startBot({
         botId: bot.id,
         botName: name.trim(),
         telegramToken: telegramToken.trim(),
-        botConfig: {
-          systemPrompt: sanitizedPersonality,
-          temperature: 0.7,
-          maxTokens: 1024,
-        },
+        botConfig,
       });
 
       // Update status to running
@@ -138,10 +141,11 @@ export async function POST(
         .from("bots")
         .update({
           status: "running",
-          pm2_process_name: `bot-${bot.id}`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", bot.id);
+
+      botStatus = "running";
 
       // Log the event
       await supabase.from("bot_logs").insert({
@@ -150,40 +154,26 @@ export async function POST(
         message: `Bot "${name}" created and started successfully`,
       });
     } catch (hostError: unknown) {
-      // Bot created in DB but failed to start on VM
+      // Bot created in DB but failed to start on VM — that's okay,
+      // user can start it later from the dashboard once the host is ready.
       const errorMessage =
         hostError instanceof Error ? hostError.message : "Unknown host error";
 
-      await supabase
-        .from("bots")
-        .update({
-          status: "error",
-          error_message: errorMessage,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", bot.id);
+      console.warn("Bot host start failed (bot saved to DB):", errorMessage);
 
       await supabase.from("bot_logs").insert({
         bot_id: bot.id,
         event: "error",
         message: `Bot created but failed to start: ${errorMessage}`,
       });
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Bot created but failed to start. Please try again from the dashboard.",
-        },
-        { status: 500 }
-      );
     }
 
     return NextResponse.json({
       success: true,
       data: {
         id: bot.id,
-        bot_name: bot.bot_name,
-        status: "running",
+        name: bot.name,
+        status: botStatus,
       },
     });
   } catch (error: unknown) {
