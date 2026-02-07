@@ -1,0 +1,164 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase-server";
+import { startBot, stopBot, restartBot, deleteBot } from "@/lib/bot-host";
+import type { ApiResponse, BotAction } from "@/types";
+
+const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete"];
+
+/**
+ * POST /api/bots/[botId]/action
+ *
+ * Performs a lifecycle action (start, stop, restart, delete) on a bot.
+ * Validates ownership, communicates with the Bot Manager, and updates Supabase.
+ */
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ botId: string }> }
+): Promise<NextResponse<ApiResponse>> {
+  const { botId } = await params;
+  const supabase = createAdminClient();
+
+  // ─── Authenticate ─────────────────────────────────
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  const token = authHeader.split(" ")[1];
+  const {
+    data: { user },
+  } = await supabase.auth.getUser(token);
+
+  if (!user) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  // ─── Validate Ownership ─────────────────────────────
+  const { data: bot } = await supabase
+    .from("bots")
+    .select("*")
+    .eq("id", botId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!bot) {
+    return NextResponse.json(
+      { success: false, error: "Bot not found" },
+      { status: 404 }
+    );
+  }
+
+  // ─── Parse & Validate Action ────────────────────────
+  const body = await request.json();
+  const { action } = body as { action?: string };
+
+  if (!action || !VALID_ACTIONS.includes(action as BotAction)) {
+    return NextResponse.json(
+      { success: false, error: `Invalid action. Must be one of: ${VALID_ACTIONS.join(", ")}` },
+      { status: 400 }
+    );
+  }
+
+  // ─── Execute Action ─────────────────────────────────
+  try {
+    switch (action as BotAction) {
+      case "start":
+        await startBot({
+          botId: bot.id,
+          botName: bot.bot_name,
+          telegramToken: bot.telegram_token,
+          botConfig: {
+            systemPrompt: bot.personality,
+            temperature: 0.7,
+            maxTokens: 1024,
+          },
+        });
+        await supabase
+          .from("bots")
+          .update({
+            status: "running",
+            error_message: null,
+            pm2_process_name: `bot-${bot.id}`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", bot.id);
+        break;
+
+      case "stop":
+        await stopBot(bot.id);
+        await supabase
+          .from("bots")
+          .update({
+            status: "stopped",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", bot.id);
+        break;
+
+      case "restart":
+        await restartBot(bot.id);
+        await supabase
+          .from("bots")
+          .update({
+            status: "running",
+            error_message: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", bot.id);
+        break;
+
+      case "delete":
+        // Try to delete from PM2, but don't fail if it's already gone
+        try {
+          await deleteBot(bot.id);
+        } catch {
+          // Bot may already be removed from PM2 — that's fine
+        }
+        await supabase
+          .from("bots")
+          .update({
+            status: "deleted",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", bot.id);
+        break;
+    }
+
+    // ─── Log the Event ────────────────────────────────
+    await supabase.from("bot_logs").insert({
+      bot_id: bot.id,
+      event: action === "start" ? "started" : action === "delete" ? "stopped" : action === "restart" ? "restarted" : "stopped",
+      message: `Bot ${action} action executed`,
+    });
+
+    return NextResponse.json({ success: true, data: { action } });
+  } catch (error: unknown) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+
+    console.error(`Bot action ${action} failed:`, errorMessage);
+
+    // Update status to error if start/restart fails
+    if (action === "start" || action === "restart") {
+      await supabase
+        .from("bots")
+        .update({
+          status: "error",
+          error_message: errorMessage,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", bot.id);
+    }
+
+    return NextResponse.json(
+      { success: false, error: `Failed to ${action} bot` },
+      { status: 500 }
+    );
+  }
+}

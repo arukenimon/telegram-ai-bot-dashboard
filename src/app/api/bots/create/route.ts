@@ -1,0 +1,196 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase-server";
+import { startBot } from "@/lib/bot-host";
+import { isValidTelegramToken, sanitizePersonality } from "@/utils";
+import { PLAN_LIMITS } from "@/types";
+import type { ApiResponse, Plan } from "@/types";
+
+/**
+ * POST /api/bots/create
+ *
+ * Creates a new bot record in Supabase, then tells the Bot Manager
+ * on the GCP VM to start it as a PM2 process.
+ */
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<ApiResponse>> {
+  try {
+    const supabase = createAdminClient();
+
+    // ─── Authenticate ─────────────────────────────────
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    const token = authHeader.split(" ")[1];
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    // ─── Parse & Validate Input ───────────────────────
+    const body = await request.json();
+    const { name, telegramToken, personality } = body as {
+      name?: string;
+      telegramToken?: string;
+      personality?: string;
+    };
+
+    if (!name || !telegramToken) {
+      return NextResponse.json(
+        { success: false, error: "Bot name and Telegram token are required" },
+        { status: 400 }
+      );
+    }
+
+    if (name.trim().length > 50) {
+      return NextResponse.json(
+        { success: false, error: "Bot name too long (max 50 characters)" },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidTelegramToken(telegramToken.trim())) {
+      return NextResponse.json(
+        { success: false, error: "Invalid Telegram token format" },
+        { status: 400 }
+      );
+    }
+
+    const sanitizedPersonality = sanitizePersonality(
+      personality || "You are a helpful AI assistant. Be concise and friendly."
+    );
+
+    // ─── Check Bot Limit ──────────────────────────────
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("plan, max_bots")
+      .eq("id", user.id)
+      .single();
+
+    const plan: Plan = (profile?.plan as Plan) || "free";
+    const maxBots = profile?.max_bots ?? PLAN_LIMITS[plan];
+
+    const { count } = await supabase
+      .from("bots")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .not("status", "eq", "deleted");
+
+    if ((count ?? 0) >= maxBots) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Bot limit reached (${maxBots}). Upgrade your plan to add more.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    // ─── Insert Bot Record ────────────────────────────
+    const { data: bot, error: insertError } = await supabase
+      .from("bots")
+      .insert({
+        user_id: user.id,
+        bot_name: name.trim(),
+        telegram_token: telegramToken.trim(),
+        personality: sanitizedPersonality,
+        status: "starting",
+        pm2_process_name: null, // Will be set after PM2 starts
+      })
+      .select()
+      .single();
+
+    if (insertError || !bot) {
+      console.error("Bot insert error:", insertError);
+      return NextResponse.json(
+        { success: false, error: "Failed to create bot" },
+        { status: 500 }
+      );
+    }
+
+    // ─── Start Bot on GCP VM ──────────────────────────
+    try {
+      await startBot({
+        botId: bot.id,
+        botName: name.trim(),
+        telegramToken: telegramToken.trim(),
+        botConfig: {
+          systemPrompt: sanitizedPersonality,
+          temperature: 0.7,
+          maxTokens: 1024,
+        },
+      });
+
+      // Update status to running
+      await supabase
+        .from("bots")
+        .update({
+          status: "running",
+          pm2_process_name: `bot-${bot.id}`,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", bot.id);
+
+      // Log the event
+      await supabase.from("bot_logs").insert({
+        bot_id: bot.id,
+        event: "started",
+        message: `Bot "${name}" created and started successfully`,
+      });
+    } catch (hostError: unknown) {
+      // Bot created in DB but failed to start on VM
+      const errorMessage =
+        hostError instanceof Error ? hostError.message : "Unknown host error";
+
+      await supabase
+        .from("bots")
+        .update({
+          status: "error",
+          error_message: errorMessage,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", bot.id);
+
+      await supabase.from("bot_logs").insert({
+        bot_id: bot.id,
+        event: "error",
+        message: `Bot created but failed to start: ${errorMessage}`,
+      });
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Bot created but failed to start. Please try again from the dashboard.",
+        },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: bot.id,
+        bot_name: bot.bot_name,
+        status: "running",
+      },
+    });
+  } catch (error: unknown) {
+    console.error("Create bot error:", error);
+    return NextResponse.json(
+      { success: false, error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

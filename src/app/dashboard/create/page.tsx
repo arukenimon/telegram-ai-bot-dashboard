@@ -1,0 +1,162 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase-browser";
+import { isValidTelegramToken } from "@/utils";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { TokenInstructions } from "@/components/auth/token-instructions";
+
+/**
+ * Create a new bot from the dashboard.
+ * Separate from signup — user is already authenticated.
+ */
+export default function CreateBotPage() {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const [botName, setBotName] = useState("");
+  const [telegramToken, setTelegramToken] = useState("");
+  const [personality, setPersonality] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function validate(): boolean {
+    const errors: Record<string, string> = {};
+
+    if (!botName.trim()) errors.botName = "Bot name is required";
+    if (botName.length > 50) errors.botName = "Bot name too long (max 50 chars)";
+    if (!telegramToken.trim())
+      errors.telegramToken = "Telegram token is required";
+    else if (!isValidTelegramToken(telegramToken.trim()))
+      errors.telegramToken = "Invalid token format";
+    if (personality.length > 2000)
+      errors.personality = "Personality too long (max 2000 characters)";
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+
+    if (!validate()) return;
+
+    setLoading(true);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        router.push("/signup");
+        return;
+      }
+
+      const res = await fetch("/api/bots/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          name: botName.trim(),
+          telegramToken: telegramToken.trim(),
+          personality:
+            personality.trim() ||
+            "You are a helpful AI assistant. Be concise and friendly.",
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.error || "Failed to create bot");
+      }
+
+      router.push("/dashboard");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Something went wrong";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-lg">
+        <div className="mb-8">
+          <button
+            onClick={() => router.back()}
+            className="mb-4 text-sm text-gray-500 hover:text-white transition-colors cursor-pointer"
+          >
+            &larr; Back to Dashboard
+          </button>
+          <h1 className="text-2xl font-bold text-white">Create a New Bot</h1>
+          <p className="mt-1 text-gray-400">
+            Configure your bot and launch it on Telegram.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <Card>
+            <div className="space-y-4">
+              <Input
+                label="Bot Name"
+                placeholder="e.g., My Sales Assistant"
+                value={botName}
+                onChange={(e) => setBotName(e.target.value)}
+                error={fieldErrors.botName}
+                required
+              />
+
+              <TokenInstructions />
+
+              <Input
+                label="Telegram Bot Token"
+                placeholder="Paste your token from @BotFather"
+                value={telegramToken}
+                onChange={(e) => setTelegramToken(e.target.value)}
+                error={fieldErrors.telegramToken}
+                required
+              />
+
+              <Textarea
+                label="Personality Prompt"
+                placeholder="Describe your bot's personality and behavior..."
+                value={personality}
+                onChange={(e) => setPersonality(e.target.value)}
+                error={fieldErrors.personality}
+                rows={4}
+                hint={`${personality.length}/2000 characters`}
+              />
+            </div>
+          </Card>
+
+          {error && (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+              {error}
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            loading={loading}
+            className="w-full"
+          >
+            {loading ? "Launching..." : "Launch Bot 🚀"}
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
