@@ -73,12 +73,6 @@ export function getStatusConfig(status: BotStatus): {
       label: "Running",
       pulse: true,
     },
-    starting: {
-      color: "text-amber-400",
-      bgColor: "bg-amber-500",
-      label: "Starting",
-      pulse: true,
-    },
     stopped: {
       color: "text-gray-400",
       bgColor: "bg-gray-500",
@@ -89,6 +83,12 @@ export function getStatusConfig(status: BotStatus): {
       color: "text-red-400",
       bgColor: "bg-red-500",
       label: "Error",
+      pulse: false,
+    },
+    deleted: {
+      color: "text-gray-600",
+      bgColor: "bg-gray-700",
+      label: "Deleted",
       pulse: false,
     },
   };
