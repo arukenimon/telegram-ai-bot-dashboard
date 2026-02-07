@@ -90,7 +90,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
 | `BOT_HOST_URL` | URL of the Bot Manager API on your GCP VM | e.g., `https://bothost.openclaw.com` |
 | `BOT_HOST_API_KEY` | Shared secret to authenticate dashboard → Bot Manager calls | Generate a long random string |
 | `CRON_SECRET` | Secret for Vercel Cron job authentication | Generate a long random string |
-
+ 
 > **Security:** `SUPABASE_SECRET_KEY`, `BOT_HOST_API_KEY`, and `CRON_SECRET` are server-side only. Never prefix them with `NEXT_PUBLIC_`.
 
 ---
