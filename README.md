@@ -6,7 +6,7 @@ OpenClaw is a platform that lets users sign up, paste their Telegram bot token, 
 
 ---
 
-## Tech Stack
+## Tech Stack 
 
 | Layer | Technology |
 |-------|-----------|
