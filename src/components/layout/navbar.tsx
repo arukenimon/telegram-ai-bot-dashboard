@@ -6,11 +6,13 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { cn } from "@/utils";
 import { Button } from "@/components/ui/button";
+import { PawPrint, Menu, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 
 /**
  * Sticky top navbar with logo, navigation links, and auth state.
  * Shows different nav items depending on authentication status.
+ * Mobile: compact height, hamburger menu with full-width links.
  */
 export function Navbar() {
   const pathname = usePathname();
@@ -37,17 +39,17 @@ export function Navbar() {
 
   return (
     <nav className="sticky top-0 z-40 border-b border-[#2a2a2a] bg-[#0a0a0a]/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-          <span className="text-2xl">🐾</span>
+        <Link href="/" className="flex items-center gap-1.5 font-bold text-base sm:gap-2 sm:text-lg">
+          <PawPrint className="h-4 w-4 text-teal-400 sm:h-5 sm:w-5" />
           <span className="text-white">
             Open<span className="text-teal-400">Claw</span>
           </span>
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden items-center gap-6 sm:flex">
+        <div className="hidden items-center gap-4 sm:flex sm:gap-6">
           {user ? (
             <>
               <Link
@@ -62,7 +64,9 @@ export function Navbar() {
                 Dashboard
               </Link>
               <div className="flex items-center gap-3">
-                <span className="text-sm text-gray-500">{user.email}</span>
+                <span className="max-w-[180px] truncate text-sm text-gray-500">
+                  {user.email}
+                </span>
                 <Button variant="ghost" size="sm" onClick={handleSignOut}>
                   Sign Out
                 </Button>
@@ -91,23 +95,21 @@ export function Navbar() {
 
         {/* Mobile Menu Toggle */}
         <button
-          className="sm:hidden text-gray-400 hover:text-white cursor-pointer"
+          className="sm:hidden text-gray-400 hover:text-white cursor-pointer transition-colors duration-200"
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label="Toggle navigation menu"
         >
-          <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            {menuOpen ? (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            )}
-          </svg>
+          {menuOpen ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <Menu className="h-5 w-5" />
+          )}
         </button>
       </div>
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="border-t border-[#2a2a2a] px-4 pb-4 pt-2 sm:hidden">
+        <div className="border-t border-[#2a2a2a] px-4 pb-4 pt-3 sm:hidden">
           {user ? (
             <div className="space-y-3">
               <Link
@@ -117,27 +119,32 @@ export function Navbar() {
               >
                 Dashboard
               </Link>
-              <p className="text-sm text-gray-500">{user.email}</p>
-              <Button variant="ghost" size="sm" onClick={handleSignOut}>
+              <p className="truncate text-sm text-gray-500">{user.email}</p>
+              <Button variant="ghost" size="sm" onClick={handleSignOut} className="w-full justify-start">
                 Sign Out
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-1">
               <Link
                 href="/signin"
-                className="block text-sm text-gray-300 hover:text-white"
+                className="block rounded-lg px-3 py-2.5 text-sm text-gray-300 hover:bg-[#1e1e1e] hover:text-white transition-colors"
                 onClick={() => setMenuOpen(false)}
               >
                 Sign In
               </Link>
               <Link
                 href="/signup"
-                className="block text-sm text-gray-300 hover:text-white"
+                className="block rounded-lg px-3 py-2.5 text-sm text-gray-300 hover:bg-[#1e1e1e] hover:text-white transition-colors"
                 onClick={() => setMenuOpen(false)}
               >
                 Sign Up
               </Link>
+              <div className="pt-2">
+                <Link href="/signup" onClick={() => setMenuOpen(false)}>
+                  <Button size="sm" className="w-full">Get Started</Button>
+                </Link>
+              </div>
             </div>
           )}
         </div>

@@ -163,7 +163,7 @@ export default function CreateBotPage() {
                 loading={loading}
                 className="w-full"
               >
-                {loading ? "Launching..." : "Launch Bot 🚀"}
+                {loading ? "Launching..." : "Launch Bot"}
               </Button>
             </form>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/utils";
+import { X } from "lucide-react";
 import type { Toast } from "@/hooks/use-toast";
 
 interface ToastContainerProps {
@@ -37,7 +38,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             onClick={() => onDismiss(toast.id)}
             className="text-current opacity-50 hover:opacity-100 transition-opacity cursor-pointer"
           >
-            ✕
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       ))}

@@ -9,6 +9,7 @@ import { BotCardSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ToastContainer } from "@/components/ui/toast-container";
 import { useToast } from "@/hooks/use-toast";
+import { Bot as BotIcon } from "lucide-react";
 
 /**
  * Dashboard page — shows all of the user's bots with management controls.
@@ -127,7 +128,7 @@ export default function DashboardPage() {
         ) : bots.length === 0 ? (
           /* Empty State */
           <div className="py-20 text-center">
-            <div className="text-5xl">🤖</div>
+            <BotIcon className="mx-auto h-12 w-12 text-gray-600" />
             <p className="mt-4 text-gray-400">No bots yet</p>
             <p className="mt-1 text-sm text-gray-600">
               Launch your first AI-powered Telegram bot in under 60 seconds.

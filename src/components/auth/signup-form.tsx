@@ -198,7 +198,7 @@ export function SignupForm({ onVideoToggle }: SignupFormProps) {
         loading={loading}
         className="w-full text-base"
       >
-        {loading ? "Creating your bot..." : "Sign Up & Launch Bot 🚀"}
+        {loading ? "Creating your bot..." : "Sign Up & Launch Bot"}
       </Button>
     </form>
   );

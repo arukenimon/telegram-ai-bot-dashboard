@@ -16,12 +16,120 @@
 
 /* ─── Base ────────────────────────────────────────────── */
 
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
 body {
   background-color: var(--color-bg);
   color: #ffffff;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ─── Gradient Utilities ─────────────────────────────── */
+
+.gradient-text {
+  background: linear-gradient(135deg, #00d4aa 0%, #00b4d8 50%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-text-accent {
+  background: linear-gradient(135deg, #00d4aa 0%, #00e6bb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Gradient Borders ───────────────────────────────── */
+
+.gradient-border {
+  position: relative;
+}
+
+.gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, #00d4aa22, #7c3aed22, #00b4d822);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  transition: background 0.3s ease;
+}
+
+.gradient-border:hover::before {
+  background: linear-gradient(135deg, #00d4aa44, #7c3aed44, #00b4d844);
+}
+
+/* ─── Glow Effect ────────────────────────────────────── */
+
+.glow-teal {
+  box-shadow: 0 0 40px rgba(0, 212, 170, 0.08), 0 0 80px rgba(0, 212, 170, 0.04);
+}
+
+.glow-teal-hover:hover {
+  box-shadow: 0 0 40px rgba(0, 212, 170, 0.15), 0 0 80px rgba(0, 212, 170, 0.08);
+}
+
+/* ─── Background Mesh ────────────────────────────────── */
+
+.mesh-gradient {
+  background-image:
+    radial-gradient(at 20% 20%, rgba(0, 212, 170, 0.06) 0%, transparent 50%),
+    radial-gradient(at 80% 80%, rgba(124, 58, 237, 0.06) 0%, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(0, 180, 216, 0.04) 0%, transparent 50%);
+}
+
+/* ─── Icon Container ─────────────────────────────────── */
+
+.icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.icon-container-sm {
+  width: 36px;
+  height: 36px;
+}
+
+.icon-container-md {
+  width: 40px;
+  height: 40px;
+}
+
+.icon-container-lg {
+  width: 48px;
+  height: 48px;
+}
+
+@media (min-width: 640px) {
+  .icon-container-sm {
+    width: 40px;
+    height: 40px;
+  }
+
+  .icon-container-md {
+    width: 48px;
+    height: 48px;
+  }
+
+  .icon-container-lg {
+    width: 56px;
+    height: 56px;
+  }
 }
 
 /* ─── Animations ──────────────────────────────────────── */
@@ -46,6 +154,22 @@ body {
   to { opacity: 1; transform: scale(1); }
 }
 
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
 .animate-in {
   animation-duration: 200ms;
   animation-timing-function: ease-out;
@@ -66,6 +190,15 @@ body {
 
 .zoom-in-95 {
   animation-name: zoom-in;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 6s ease infinite;
 }
 
 /* ─── Scrollbar ───────────────────────────────────────── */
