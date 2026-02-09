@@ -71,6 +71,12 @@ export function Navbar() {
           ) : (
             <>
               <Link
+                href="/signin"
+                className="text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                Sign In
+              </Link>
+              <Link
                 href="/signup"
                 className="text-sm text-gray-400 hover:text-white transition-colors"
               >
@@ -118,6 +124,13 @@ export function Navbar() {
             </div>
           ) : (
             <div className="space-y-3">
+              <Link
+                href="/signin"
+                className="block text-sm text-gray-300 hover:text-white"
+                onClick={() => setMenuOpen(false)}
+              >
+                Sign In
+              </Link>
               <Link
                 href="/signup"
                 className="block text-sm text-gray-300 hover:text-white"

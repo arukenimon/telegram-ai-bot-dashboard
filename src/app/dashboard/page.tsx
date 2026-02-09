@@ -28,7 +28,7 @@ export default function DashboardPage() {
     } = await supabase.auth.getSession();
 
     if (!session) {
-      router.push("/signup");
+      router.push("/signin");
       return;
     }
 

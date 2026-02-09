@@ -36,15 +36,15 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protect /dashboard routes — redirect to /signup if not authenticated
+  // Protect /dashboard routes — redirect to /signin if not authenticated
   if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/signup";
+    url.pathname = "/signin";
     return NextResponse.redirect(url);
   }
 
-  // Redirect authenticated users away from /signup to /dashboard
-  if (user && request.nextUrl.pathname === "/signup") {
+  // Redirect authenticated users away from auth pages to /dashboard
+  if (user && (request.nextUrl.pathname === "/signup" || request.nextUrl.pathname === "/signin")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

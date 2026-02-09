@@ -10,11 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TokenInstructions } from "./token-instructions";
 
+interface SignupFormProps {
+  /** Called when user toggles the token instructions open/closed */
+  onVideoToggle?: (visible: boolean) => void;
+}
+
 /**
  * Signup form combining account creation and bot configuration
  * into a single streamlined flow.
  */
-export function SignupForm() {
+export function SignupForm({ onVideoToggle }: SignupFormProps) {
   const router = useRouter();
   const supabase = createClient();
 
@@ -157,7 +162,7 @@ export function SignupForm() {
             required
           />
 
-          <TokenInstructions />
+          <TokenInstructions onToggle={onVideoToggle} />
 
           <Input
             placeholder="Telegram Bot Token"
