@@ -123,6 +123,8 @@ export async function POST(
       systemPrompt: sanitizedPersonality,
       temperature: 0.7,
       maxTokens: 1024,
+      accessMode: "private" as const,
+      allowedUserIds: [] as string[],
     };
 
     const { data: bot, error: insertError } = await supabase

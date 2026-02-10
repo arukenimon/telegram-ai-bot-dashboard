@@ -13,6 +13,8 @@ export interface BotConfig {
   systemPrompt: string;
   temperature: number;
   maxTokens: number;
+  accessMode?: "public" | "private";
+  allowedUserIds?: string[];
 }
 
 export interface Bot {

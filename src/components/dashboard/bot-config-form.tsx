@@ -19,6 +19,17 @@ interface BotConfigFormProps {
 export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
   const [botName, setBotName] = useState(bot.name);
   const [personality, setPersonality] = useState(bot.bot_config?.systemPrompt || "");
+  const [temperature, setTemperature] = useState(
+    typeof bot.bot_config?.temperature === "number"
+      ? String(bot.bot_config.temperature)
+      : "0.7"
+  );
+  const [accessMode, setAccessMode] = useState<"public" | "private">(
+    bot.bot_config?.accessMode === "public" ? "public" : "private"
+  );
+  const [allowedUserIds, setAllowedUserIds] = useState(
+    (bot.bot_config?.allowedUserIds || []).join(", ")
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const supabase = createClient();
@@ -29,13 +40,26 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
     setError("");
 
     try {
+      const normalizedAccessMode = accessMode === "public" ? "public" : "private";
+      const parsedAllowedUserIds = allowedUserIds
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
+      const parsedTemp = parseFloat(temperature);
+      const numericTemp = Number.isFinite(parsedTemp) ? parsedTemp : 0.7;
+      const safeTemperature = Math.min(Math.max(numericTemp, 0), 2);
+
       const { error: updateError } = await supabase
         .from("bots")
         .update({
           name: botName.trim(),
           bot_config: {
-            ...bot.bot_config,
+            ...(bot.bot_config ?? {}),
             systemPrompt: personality.trim(),
+            temperature: safeTemperature,
+            maxTokens: 1024,
+            accessMode: normalizedAccessMode,
+            allowedUserIds: parsedAllowedUserIds,
           },
           updated_at: new Date().toISOString(),
         })
@@ -89,6 +113,46 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         rows={4}
         hint={`${personality.length}/2000 characters`}
       />
+
+      <Input
+        label="Temperature"
+        type="number"
+        min={0}
+        max={2}
+        step={0.1}
+        value={temperature}
+        onChange={(e) => setTemperature(e.target.value)}
+        hint="Controls creativity. 0 = precise, 2 = more creative."
+      />
+
+      <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-gray-300">
+          Access Mode
+        </label>
+        <select
+          value={accessMode}
+          onChange={(e) =>
+            setAccessMode(e.target.value === "public" ? "public" : "private")
+          }
+          className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+        >
+          <option value="private">Private (recommended)</option>
+          <option value="public">Public</option>
+        </select>
+        <p className="text-xs text-gray-500">
+          Private bots only respond to allowed Telegram users.
+        </p>
+      </div>
+
+      {accessMode === "private" && (
+        <Input
+          label="Allowed Telegram User IDs"
+          placeholder="e.g., 123456789, 987654321"
+          value={allowedUserIds}
+          onChange={(e) => setAllowedUserIds(e.target.value)}
+          hint="Comma-separated. Get your ID via @userinfobot."
+        />
+      )}
 
       <p className="text-xs text-gray-600">
         Telegram token cannot be changed after creation for security reasons.
