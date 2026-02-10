@@ -103,7 +103,33 @@ export async function POST(
         break;
 
       case "restart":
-        await restartBot(bot.id);
+        try {
+          await restartBot(bot.id);
+        } catch (restartError: unknown) {
+          const msg =
+            restartError instanceof Error ? restartError.message : "";
+          // If PM2 can't find the process, fall back to a full start
+          if (
+            msg.includes("process or namespace not found") ||
+            msg.includes("not found")
+          ) {
+            console.log(
+              `Bot ${bot.id} not found in PM2 — falling back to start`,
+            );
+            await startBot({
+              botId: bot.id,
+              botName: bot.name,
+              telegramToken: bot.telegram_token,
+              botConfig: bot.bot_config ?? {
+                systemPrompt: "You are a helpful AI assistant.",
+                temperature: 0.7,
+                maxTokens: 1024,
+              },
+            });
+          } else {
+            throw restartError;
+          }
+        }
         await supabase
           .from("bots")
           .update({
