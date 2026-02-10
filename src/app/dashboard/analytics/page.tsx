@@ -428,20 +428,6 @@ export default function AnalyticsPage() {
               </table>
             </div>
 
-            {/* Token data notice */}
-            {!anyTokenData && (
-              <div className="mt-4 flex items-start gap-2 rounded-lg bg-amber-500/5 border border-amber-500/10 px-3 py-2.5">
-                <Info className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-gray-400">
-                  <span className="text-amber-400 font-medium">Token data not available.</span>{" "}
-                  Your bot host doesn&apos;t currently report token usage. To enable token
-                  tracking, configure your bot to send usage data via the webhook
-                  endpoint or store token counts in the{" "}
-                  <code className="text-gray-300">bot_logs.metadata</code>{" "}
-                  or <code className="text-gray-300">usage</code> table.
-                </p>
-              </div>
-            )}
           </div>
         )}
       </div>
