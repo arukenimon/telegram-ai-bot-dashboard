@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Mail, Lock, AlertCircle } from "lucide-react";
 
 /**
  * Google "G" logo SVG used in the OAuth button.
@@ -35,17 +35,23 @@ function GoogleIcon() {
 }
 
 /**
- * Sign-in form: email + password, plus Google OAuth. Redirects to dashboard on success.
+ * Sign-in form: email + password, plus Google OAuth.
+ * Redirects to dashboard on success. Shows error from OAuth callback if present.
  */
 export function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const supabase = createClient();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    searchParams.get("error") === "auth_callback_failed"
+      ? "Authentication failed. Please try again."
+      : ""
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   function validate(): boolean {
@@ -71,7 +77,12 @@ export function SignInForm() {
         password,
       });
 
-      if (authError) throw authError;
+      if (authError) {
+        if (authError.message.includes("Invalid login credentials")) {
+          throw new Error("Invalid email or password. Please try again.");
+        }
+        throw authError;
+      }
 
       router.push("/dashboard");
       router.refresh();
@@ -93,11 +104,14 @@ export function SignInForm() {
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: {
+            access_type: "offline",
+            prompt: "consent",
+          },
         },
       });
 
       if (authError) throw authError;
-      // The browser will redirect to Google — no need to do anything else here
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Something went wrong";
@@ -113,7 +127,7 @@ export function SignInForm() {
         type="button"
         onClick={handleGoogleSignIn}
         disabled={googleLoading || loading}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-700 bg-white/5 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] px-4 py-3.5 text-sm font-medium text-white transition-all hover:bg-[#252525] hover:border-[#333] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GoogleIcon />
         {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
@@ -122,41 +136,56 @@ export function SignInForm() {
       {/* Divider */}
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-700" />
+          <div className="w-full border-t border-[#2a2a2a]" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-gray-950 px-2 text-gray-500">or</span>
+          <span className="bg-[#0a0a0a] px-3 text-gray-500">or continue with email</span>
         </div>
       </div>
 
       {/* Email + Password Form */}
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Card>
           <div className="space-y-4">
-            <Input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={fieldErrors.email}
-              required
-              autoComplete="email"
-            />
-            <Input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={fieldErrors.password}
-              required
-              autoComplete="current-password"
-            />
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <Input
+                type="email"
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
+                }}
+                error={fieldErrors.email}
+                required
+                autoComplete="email"
+                className="pl-10"
+              />
+            </div>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <Input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: "" }));
+                }}
+                error={fieldErrors.password}
+                required
+                autoComplete="current-password"
+                className="pl-10"
+              />
+            </div>
           </div>
         </Card>
 
         {error && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
-            {error}
+          <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-400">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 

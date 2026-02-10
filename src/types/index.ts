@@ -4,8 +4,7 @@ export interface Profile {
   id: string;
   email: string;
   display_name: string | null;
-  plan: "free" | "pro" | "enterprise";
-  max_bots: number;
+  subscription_tier: "free" | "starter" | "pro" | "enterprise";
   created_at: string;
   updated_at: string;
 }
@@ -26,6 +25,14 @@ export interface Bot {
   bot_config: BotConfig;
   api_key: string | null;
   host_server: string | null;
+  total_messages: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  unique_users: number;
+  gateway_url: string | null;
+  gateway_token: string | null;
+  last_health_check: string | null;
+  error_message: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -36,6 +43,107 @@ export interface BotLog {
   event: BotEvent;
   message: string | null;
   metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+// ─── Analytics Types ────────────────────────────────────
+
+export interface ChatMessage {
+  id: string;
+  bot_id: string;
+  telegram_chat_id: string;
+  telegram_user_id: string | null;
+  telegram_username: string | null;
+  direction: "inbound" | "outbound";
+  message_text: string | null;
+  message_type: MessageType;
+  input_tokens: number;
+  output_tokens: number;
+  response_time_ms: number | null;
+  session_key: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface BotUsageDaily {
+  id: string;
+  bot_id: string;
+  date: string;
+  total_messages: number;
+  inbound_messages: number;
+  outbound_messages: number;
+  unique_users: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_sessions: number;
+  avg_response_time_ms: number;
+  error_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BotSession {
+  id: string;
+  bot_id: string;
+  telegram_chat_id: string;
+  telegram_user_id: string | null;
+  telegram_username: string | null;
+  session_key: string | null;
+  message_count: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  first_message_at: string;
+  last_message_at: string;
+  is_active: boolean;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── Dashboard Analytics Types ──────────────────────────
+
+export interface DashboardStats {
+  totalBots: number;
+  runningBots: number;
+  totalMessages: number;
+  totalTokens: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  uniqueUsers: number;
+  avgResponseTime: number;
+  messagesLast24h: number;
+  tokensLast24h: number;
+  /** true when real token data was found; false means no token tracking */
+  hasTokenData: boolean;
+}
+
+export interface UsageTrend {
+  date: string;
+  messages: number;
+  inputTokens: number;
+  outputTokens: number;
+  uniqueUsers: number;
+}
+
+export interface BotOverview {
+  id: string;
+  name: string;
+  status: BotStatus;
+  telegram_bot_username: string | null;
+  total_messages: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  unique_users: number;
+  created_at: string;
+  last_health_check: string | null;
+}
+
+export interface RecentActivity {
+  id: string;
+  bot_id: string;
+  bot_name: string;
+  event: string;
+  message: string | null;
   created_at: string;
 }
 
@@ -53,6 +161,16 @@ export type BotEvent =
 export type BotAction = "start" | "stop" | "restart" | "delete";
 
 export type Plan = "free" | "pro" | "enterprise";
+
+export type MessageType =
+  | "text"
+  | "photo"
+  | "voice"
+  | "video"
+  | "document"
+  | "sticker"
+  | "command"
+  | "callback";
 
 // ─── Plan Limits ─────────────────────────────────────────
 
@@ -83,6 +201,21 @@ export interface BotActionRequest {
 export interface UpdateBotConfigRequest {
   name?: string;
   bot_config?: Partial<BotConfig>;
+}
+
+export interface WebhookMessagePayload {
+  botId: string;
+  telegramChatId: string;
+  telegramUserId?: string;
+  telegramUsername?: string;
+  direction: "inbound" | "outbound";
+  messageText?: string;
+  messageType?: MessageType;
+  inputTokens?: number;
+  outputTokens?: number;
+  responseTimeMs?: number;
+  sessionKey?: string;
+  metadata?: Record<string, unknown>;
 }
 
 // ─── Bot Host Types (GCP VM API) ─────────────────────────

@@ -103,3 +103,12 @@ export function sanitizePersonality(prompt: string): string {
   const stripped = stripHtml(prompt).trim();
   return stripped.slice(0, 2000);
 }
+
+/**
+ * Formats a number with K/M abbreviations for compact display.
+ */
+export function formatNumber(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
+}

@@ -10,7 +10,11 @@ const fadeUp = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
+    transition: {
+      delay: i * 0.15,
+      duration: 0.6,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
   }),
 };
 
@@ -22,7 +26,10 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-28 md:py-36 lg:py-44">
       {/* Gradient mesh background — clamped to viewport on mobile */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/4">
           <div className="h-[250px] w-[350px] sm:h-[400px] sm:w-[550px] md:h-[500px] md:w-[700px] rounded-full bg-gradient-to-br from-teal-500/15 via-cyan-500/10 to-violet-500/10 blur-[80px] sm:blur-[120px]" />
         </div>
@@ -95,7 +102,11 @@ export function Hero() {
             See how it works
             <motion.span
               animate={{ y: [0, 3, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </motion.span>

@@ -13,7 +13,7 @@ const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete"];
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ botId: string }> }
+  { params }: { params: Promise<{ botId: string }> },
 ): Promise<NextResponse<ApiResponse>> {
   const { botId } = await params;
   const supabase = createAdminClient();
@@ -23,7 +23,7 @@ export async function POST(
   if (!authHeader?.startsWith("Bearer ")) {
     return NextResponse.json(
       { success: false, error: "Unauthorized" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -35,7 +35,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json(
       { success: false, error: "Unauthorized" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -50,7 +50,7 @@ export async function POST(
   if (!bot) {
     return NextResponse.json(
       { success: false, error: "Bot not found" },
-      { status: 404 }
+      { status: 404 },
     );
   }
 
@@ -60,8 +60,11 @@ export async function POST(
 
   if (!action || !VALID_ACTIONS.includes(action as BotAction)) {
     return NextResponse.json(
-      { success: false, error: `Invalid action. Must be one of: ${VALID_ACTIONS.join(", ")}` },
-      { status: 400 }
+      {
+        success: false,
+        error: `Invalid action. Must be one of: ${VALID_ACTIONS.join(", ")}`,
+      },
+      { status: 400 },
     );
   }
 
@@ -130,7 +133,14 @@ export async function POST(
     // ─── Log the Event ────────────────────────────────
     await supabase.from("bot_logs").insert({
       bot_id: bot.id,
-      event: action === "start" ? "started" : action === "delete" ? "stopped" : action === "restart" ? "restarted" : "stopped",
+      event:
+        action === "start"
+          ? "started"
+          : action === "delete"
+            ? "stopped"
+            : action === "restart"
+              ? "restarted"
+              : "stopped",
       message: `Bot ${action} action executed`,
     });
 
@@ -157,7 +167,7 @@ export async function POST(
         success: false,
         error: `Failed to ${action} bot: ${errorMessage}`,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
