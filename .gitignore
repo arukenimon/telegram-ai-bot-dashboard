@@ -41,3 +41,4 @@ Thumbs.db
 
 # Turbopack
 .turbo/
+.env*.local

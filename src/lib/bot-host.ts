@@ -12,6 +12,8 @@ import type {
 const BOT_HOST_URL = process.env.BOT_HOST_URL!;
 const BOT_HOST_API_KEY = process.env.BOT_HOST_API_KEY!;
 
+
+console.log("[bot-host] Initialized with URL:", BOT_HOST_URL);
 // ─── Internal Helper ─────────────────────────────────────
 
 async function callBotHost<T>(
