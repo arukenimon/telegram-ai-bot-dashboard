@@ -4,15 +4,22 @@ export interface Profile {
   id: string;
   email: string;
   display_name: string | null;
-  subscription_tier: "free" | "starter" | "pro" | "enterprise";
+  plan: "free" | "starter" | "pro" | "enterprise";
   created_at: string;
   updated_at: string;
+}
+
+export type AllowedUserId = {
+  provider: "telegram" | "whatsapp" | "discord";
+  label?: string;
+  id: string;
 }
 
 export interface BotConfig {
   systemPrompt: string;
   temperature: number;
   maxTokens: number;
+  allowedUserIds?: AllowedUserId[];
 }
 
 export interface Bot {
@@ -179,6 +186,8 @@ export const PLAN_LIMITS: Record<Plan, number> = {
   pro: 10,
   enterprise: 50,
 } as const;
+
+
 
 // ─── API Request/Response Types ──────────────────────────
 

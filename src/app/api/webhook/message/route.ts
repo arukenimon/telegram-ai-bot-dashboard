@@ -35,6 +35,10 @@ export async function POST(request: Request) {
     const inputTokens = body.inputTokens || 0;
     const outputTokens = body.outputTokens || 0;
 
+    const REQ = await request.json();
+
+    console.log('request body: ', REQ);
+
     // ── 1. Insert chat message ──────────────────────────────
     try {
       const { error: msgError } = await supabase.from("chat_messages").insert({

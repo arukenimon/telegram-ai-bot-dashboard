@@ -75,20 +75,22 @@ export async function POST(
     // ─── Ensure Profile Exists ─────────────────────────
     // The trigger should create a profile on signup, but we
     // defensively upsert here in case it didn't fire.
-    const { data: profile, error: profileError } = await supabase
+    let { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("plan, max_bots")
+      .select("plan")
       .eq("id", user.id)
       .single();
 
     if (profileError || !profile) {
       console.log("Profile not found for user, creating one:", user.id);
-      const { error: upsertError } = await supabase
+      const { data: newProfile, error: upsertError } = await supabase
         .from("profiles")
         .upsert({
           id: user.id,
           email: user.email ?? "",
-        });
+        })
+        .select("plan")
+        .single();
 
       if (upsertError) {
         console.error("Failed to create profile:", upsertError);
@@ -97,10 +99,14 @@ export async function POST(
           { status: 500 }
         );
       }
+
+      profile = newProfile; // Continue with the newly created profile
     }
 
-    const plan: Plan = (profile?.plan as Plan) || "free";
-    const maxBots = profile?.max_bots ?? PLAN_LIMITS[plan];
+    const plan: Plan = (profile?.plan as Plan)
+
+
+    const maxBots = PLAN_LIMITS[plan]; //profile?.max_bots ?? 
 
     const { count } = await supabase
       .from("bots")
