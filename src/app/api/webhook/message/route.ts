@@ -17,7 +17,16 @@ import type { WebhookMessagePayload } from "@/types";
  */
 export async function POST(request: Request) {
   const apiKey = request.headers.get("x-api-key");
-  if (!apiKey || apiKey !== process.env.BOT_HOST_API_KEY) {
+  const expectedKey = process.env.DASHBOARD_WEBHOOK_API_KEY;
+
+  if (!expectedKey) {
+    return NextResponse.json(
+      { error: "Webhook not configured" },
+      { status: 500 },
+    );
+  }
+
+  if (!apiKey || apiKey !== expectedKey) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
