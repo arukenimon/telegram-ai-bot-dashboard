@@ -21,6 +21,7 @@ export class UserClientController extends SupabaseClientController {
             .from("subscriptions")
             .select("*")
             .eq("user_id", user.id)
+            .eq("status", "active")
             .single();
         if (error) {
             console.error("Error fetching subscription:", error);
