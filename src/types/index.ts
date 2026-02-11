@@ -194,6 +194,9 @@ export interface CreateBotRequest {
   name: string;
   telegramToken: string;
   personality?: string;
+  temperature?: number;
+  accessMode?: "public" | "private";
+  allowedUserIds?: string[];
 }
 
 export interface BotActionRequest {
