@@ -43,10 +43,10 @@ export async function POST(request: Request) {
     const supabase = createAdminClient();
     const inputTokens = body.inputTokens || 0;
     const outputTokens = body.outputTokens || 0;
-
-    const REQ = await request.json();
-
-    console.log('request body: ', REQ);
+    const messageMetadata = {
+      ...(body.metadata || {}),
+      ...(body.model ? { model: body.model } : {}),
+    };
 
     // ── 1. Insert chat message ──────────────────────────────
     try {
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         output_tokens: outputTokens,
         response_time_ms: body.responseTimeMs || null,
         session_key: body.sessionKey || null,
-        metadata: body.metadata || {},
+        metadata: messageMetadata,
       });
 
       if (msgError) {

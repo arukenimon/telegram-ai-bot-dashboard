@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-server";
 import { startBot, stopBot, restartBot, deleteBot } from "@/lib/bot-host";
 import type { ApiResponse, BotAction } from "@/types";
+import { DEFAULT_MODEL } from "@/lib/ai-models";
 
 const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete"];
 
@@ -76,12 +77,14 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
-          botConfig: bot.bot_config ?? {
-            systemPrompt: "You are a helpful AI assistant.",
-            temperature: 0.7,
-            maxTokens: 1024,
-            accessMode: "private",
-            allowedUserIds: [],
+          botConfig: {
+            ...(bot.bot_config ?? {}),
+            model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+            systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
+            temperature: bot.bot_config?.temperature ?? 0.7,
+            maxTokens: bot.bot_config?.maxTokens ?? 8192,
+            accessMode: bot.bot_config?.accessMode ?? "private",
+            allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
           },
         });
         await supabase
@@ -122,12 +125,14 @@ export async function POST(
               botId: bot.id,
               botName: bot.name,
               telegramToken: bot.telegram_token,
-              botConfig: bot.bot_config ?? {
-                systemPrompt: "You are a helpful AI assistant.",
-                temperature: 0.7,
-                maxTokens: 1024,
-                accessMode: "private",
-                allowedUserIds: [],
+              botConfig: {
+                ...(bot.bot_config ?? {}),
+                model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+                systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
+                temperature: bot.bot_config?.temperature ?? 0.7,
+                maxTokens: bot.bot_config?.maxTokens ?? 8192,
+                accessMode: bot.bot_config?.accessMode ?? "private",
+                allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
               },
             });
           } else {
