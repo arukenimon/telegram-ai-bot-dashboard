@@ -21,6 +21,8 @@ export interface BotConfig {
   maxTokens: number;
   accessMode?: "public" | "private";
   allowedUserIds?: AllowedUserId[];
+  /** OpenClaw-style: provider/model (e.g. google/gemini-2.5-flash) */
+  model?: string;
 }
 
 export interface Bot {
@@ -39,6 +41,8 @@ export interface Bot {
   unique_users: number;
   gateway_url: string | null;
   gateway_token: string | null;
+  /** AI model ref in provider/model format (e.g. google/gemini-2.5-flash) */
+  ai_model: string | null;
   last_health_check: string | null;
   error_message: string | null;
   created_at: string;
@@ -228,6 +232,8 @@ export interface WebhookMessagePayload {
   outputTokens?: number;
   responseTimeMs?: number;
   sessionKey?: string;
+  /** Provider/model used for this message (e.g. google/gemini-2.5-flash) */
+  model?: string;
   metadata?: Record<string, unknown>;
 }
 
