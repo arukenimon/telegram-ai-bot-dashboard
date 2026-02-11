@@ -13,7 +13,7 @@ const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete"];
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ botId: string }> }
+  { params }: { params: Promise<{ botId: string }> },
 ): Promise<NextResponse<ApiResponse>> {
   const { botId } = await params;
   const supabase = createAdminClient();
@@ -23,7 +23,7 @@ export async function POST(
   if (!authHeader?.startsWith("Bearer ")) {
     return NextResponse.json(
       { success: false, error: "Unauthorized" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -35,7 +35,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json(
       { success: false, error: "Unauthorized" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -50,7 +50,7 @@ export async function POST(
   if (!bot) {
     return NextResponse.json(
       { success: false, error: "Bot not found" },
-      { status: 404 }
+      { status: 404 },
     );
   }
 
@@ -60,8 +60,11 @@ export async function POST(
 
   if (!action || !VALID_ACTIONS.includes(action as BotAction)) {
     return NextResponse.json(
-      { success: false, error: `Invalid action. Must be one of: ${VALID_ACTIONS.join(", ")}` },
-      { status: 400 }
+      {
+        success: false,
+        error: `Invalid action. Must be one of: ${VALID_ACTIONS.join(", ")}`,
+      },
+      { status: 400 },
     );
   }
 
@@ -77,6 +80,8 @@ export async function POST(
             systemPrompt: "You are a helpful AI assistant.",
             temperature: 0.7,
             maxTokens: 1024,
+            accessMode: "private",
+            allowedUserIds: [],
           },
         });
         await supabase
@@ -100,7 +105,35 @@ export async function POST(
         break;
 
       case "restart":
-        await restartBot(bot.id);
+        try {
+          await restartBot(bot.id);
+        } catch (restartError: unknown) {
+          const msg =
+            restartError instanceof Error ? restartError.message : "";
+          // If PM2 can't find the process, fall back to a full start
+          if (
+            msg.includes("process or namespace not found") ||
+            msg.includes("not found")
+          ) {
+            console.log(
+              `Bot ${bot.id} not found in PM2 — falling back to start`,
+            );
+            await startBot({
+              botId: bot.id,
+              botName: bot.name,
+              telegramToken: bot.telegram_token,
+              botConfig: bot.bot_config ?? {
+                systemPrompt: "You are a helpful AI assistant.",
+                temperature: 0.7,
+                maxTokens: 1024,
+                accessMode: "private",
+                allowedUserIds: [],
+              },
+            });
+          } else {
+            throw restartError;
+          }
+        }
         await supabase
           .from("bots")
           .update({
@@ -115,7 +148,7 @@ export async function POST(
         try {
           await deleteBot(bot.id);
         } catch {
-          // Bot may already be removed from PM2 — that's fine
+          // Bot may already be remov     ed from PM2 — that's fine
         }
         await supabase
           .from("bots")
@@ -130,7 +163,14 @@ export async function POST(
     // ─── Log the Event ────────────────────────────────
     await supabase.from("bot_logs").insert({
       bot_id: bot.id,
-      event: action === "start" ? "started" : action === "delete" ? "stopped" : action === "restart" ? "restarted" : "stopped",
+      event:
+        action === "start"
+          ? "started"
+          : action === "delete"
+            ? "stopped"
+            : action === "restart"
+              ? "restarted"
+              : "stopped",
       message: `Bot ${action} action executed`,
     });
 
@@ -157,7 +197,7 @@ export async function POST(
         success: false,
         error: `Failed to ${action} bot: ${errorMessage}`,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

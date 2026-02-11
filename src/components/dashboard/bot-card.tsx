@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { BotConfigForm } from "./bot-config-form";
 import { formatDate, truncate } from "@/utils";
+import Link from "next/link";
 
 interface BotCardProps {
   bot: Bot;
@@ -36,7 +37,9 @@ export function BotCard({ bot, onAction, actionLoading }: BotCardProps) {
               <Badge status={bot.status} />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-white">{bot.name}</h3>
+              <Link href={`/dashboard/bots/${bot.id}`} className="font-semibold text-white">
+                {bot.name}
+              </Link>
               <p className="mt-0.5 text-sm text-gray-500">
                 {truncate(bot.bot_config?.systemPrompt || "No personality set", 60)}
               </p>
