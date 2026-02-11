@@ -1,8 +1,8 @@
-import { Sidebar } from "@/components/dashboard/sidebar";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 
 /**
- * Dashboard layout with sidebar navigation.
- * Wraps all /dashboard/* pages.
+ * Dashboard layout: sidebar (open/collapsed) + main column (header, content, footer).
+ * Main column margin follows sidebar state; footer stays at bottom of viewport when content is short.
  */
 export default function DashboardLayout({
   children,

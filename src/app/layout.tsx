@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Navbar } from "@/components/layout/navbar";
-import { Footer } from "@/components/layout/footer";
+import { LayoutShell } from "@/components/layout/layout-shell";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -23,9 +22,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <div className="flex min-h-screen flex-col">
           <Providers>
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
+            <LayoutShell>{children}</LayoutShell>
           </Providers>
         </div>
       </body>

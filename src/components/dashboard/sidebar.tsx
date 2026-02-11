@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/utils";
+import { useSidebar } from "@/components/dashboard/sidebar-context";
 import {
   LayoutDashboard,
   Bot,
@@ -12,8 +13,8 @@ import {
   CreditCard,
   ChevronLeft,
   ChevronRight,
+  PawPrint,
 } from "lucide-react";
-import { useState } from "react";
 
 const navItems = [
   {
@@ -54,18 +55,52 @@ const navItems = [
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, setCollapsed } = useSidebar();
 
   return (
     <>
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar — fixed full height from top (logo + nav) */}
       <aside
         className={cn(
           "hidden lg:flex flex-col border-r border-[#2a2a2a] bg-[#0f0f0f] transition-all duration-200 fixed left-0 top-16 bottom-0 z-30",
           collapsed ? "w-16" : "w-56"
         )}
       >
-        <div className="flex flex-1 flex-col gap-1 p-3 pt-6">
+        {/* OpenClaw logo + overlay collapse toggle */}
+        <div
+          className={cn(
+            "relative shrink-0 border-b border-[#2a2a2a]",
+            collapsed && "pr-5",
+          )}
+        >
+          <Link
+            href="/"
+            className={cn(
+              "flex items-center gap-3 py-[17.5px] font-bold text-white transition-all text-lg",
+              collapsed ? "justify-start pl-3" : "gap-3 px-3",
+            )}
+          >
+            <PawPrint className="h-7 w-7 shrink-0 text-teal-400" />
+            {!collapsed && (
+              <span className="text-lg">
+                Open<span className="text-teal-400">Claw</span>
+              </span>
+            )}
+          </Link>
+          {/* Collapse toggle — overlay on right edge, centered with logo */}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="absolute right-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-[#2a2a2a] bg-[#0f0f0f] text-gray-400 shadow-md transition-colors hover:border-teal-500/50 hover:bg-[#1a1a1a] hover:text-teal-400 cursor-pointer"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-3 pt-4 overflow-auto">
           {navItems.map((item) => {
             const isActive =
               pathname === item.href ||
@@ -80,7 +115,7 @@ export function Sidebar() {
                   isActive
                     ? "bg-teal-500/10 text-teal-400"
                     : "text-gray-400 hover:bg-[#1a1a1a] hover:text-white",
-                  collapsed && "justify-center px-2"
+                  collapsed && "justify-center px-2",
                 )}
                 title={collapsed ? item.label : undefined}
               >
@@ -90,18 +125,6 @@ export function Sidebar() {
             );
           })}
         </div>
-
-        {/* Collapse toggle */}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center justify-center border-t border-[#2a2a2a] p-3 text-gray-500 hover:text-white transition-colors cursor-pointer"
-        >
-          {collapsed ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronLeft className="h-4 w-4" />
-          )}
-        </button>
       </aside>
 
       {/* Bottom Navigation */}
@@ -119,7 +142,7 @@ export function Sidebar() {
               href={item.href}
               className={cn(
                 "flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 text-xs transition-colors",
-                isActive ? "text-teal-400" : "text-gray-500"
+                isActive ? "text-teal-400" : "text-gray-500",
               )}
             >
               <item.icon className="h-5 w-5" />
