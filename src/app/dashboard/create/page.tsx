@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { isValidTelegramToken } from "@/utils";
@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TokenInstructions } from "@/components/auth/token-instructions";
 import { DemoVideo } from "@/components/auth/demo-video";
+import { AllowedUserId } from "@/types";
+import { normalizeAllowedUserIds } from "@/components/dashboard/bot-config-form";
+import { X } from "lucide-react";
 
 /**
  * Create a new bot from the dashboard.
@@ -25,7 +28,18 @@ export default function CreateBotPage() {
   const [personality, setPersonality] = useState("");
   const [temperature, setTemperature] = useState("0.7");
   const [accessMode, setAccessMode] = useState<"public" | "private">("private");
-  const [allowedUserIds, setAllowedUserIds] = useState("");
+
+  useEffect(() => console.log(accessMode), [accessMode])
+  //const [allowedUserIds, setAllowedUserIds] = useState("");
+  const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>(() =>
+    // normalizeAllowedUserIds(bot.bot_config?.allowedUserIds)
+    []
+  );
+
+  const [newProvider, setNewProvider] = useState<AllowedUserId["provider"]>("telegram");
+  const [newLabel, setNewLabel] = useState("");
+  const [newUserId, setNewUserId] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -90,9 +104,8 @@ export default function CreateBotPage() {
           temperature: parseFloat(temperature),
           accessMode,
           allowedUserIds: allowedUserIds
-            .split(",")
-            .map((id) => id.trim())
-            .filter(Boolean),
+            .map((u) => ({ provider: u.provider, id: u.id, label: u.label }))
+            .filter(Boolean), // This ensures we only send valid entries to the backend
         }),
       });
 
@@ -110,6 +123,45 @@ export default function CreateBotPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function removeUserId(provider: string, userId: string) {
+    setAllowedUserIds(
+      allowedUserIds.filter(
+        (u: AllowedUserId) => !(u.id === userId && u.provider === provider)
+      )
+    );
+  }
+
+  function addUserId() {
+    const userId = newUserId.trim();
+    const label = newLabel.trim();
+
+    if (!userId) {
+      setError("User ID is required");
+      return;
+    }
+
+    if (!/^\d+$/.test(userId)) {
+      setError("User ID must be a number");
+      return;
+    }
+
+    if (allowedUserIds.some((u: AllowedUserId) => u.id === userId && u.provider === newProvider)) {
+      setError("This user ID already exists for this provider");
+      return;
+    }
+
+    const newUser = {
+      provider: newProvider,
+      label: label || undefined,
+      id: userId,
+    };
+
+    setAllowedUserIds([...allowedUserIds, newUser]);
+    setNewUserId("");
+    setNewLabel("");
+    setError("");
   }
 
   return (
@@ -184,7 +236,7 @@ export default function CreateBotPage() {
                       value={accessMode}
                       onChange={(e) =>
                         setAccessMode(
-                          e.target.value === "public" ? "public" : "private"
+                          e.target.value == "public" ? "public" : "private"
                         )
                       }
                       className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
@@ -198,13 +250,103 @@ export default function CreateBotPage() {
                   </div>
 
                   {accessMode === "private" && (
-                    <Input
-                      label="Allowed Telegram User IDs"
-                      placeholder="e.g., 123456789, 987654321"
-                      value={allowedUserIds}
-                      onChange={(e) => setAllowedUserIds(e.target.value)}
-                      hint="Comma-separated. Get your ID via @userinfobot."
-                    />
+                    <div>
+
+                      <div className="grid grid-cols-12 gap-2 mb-3">
+                        {/* Provider Select */}
+                        <div className="col-span-3">
+                          <select
+                            value={newProvider}
+                            onChange={(e) =>
+                              setNewProvider(e.target.value as AllowedUserId["provider"])
+                            }
+                            className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          >
+                            <option value="telegram">Telegram</option>
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="discord">Discord</option>
+                          </select>
+                        </div>
+
+                        {/* Label Input */}
+                        <div className="col-span-3">
+                          <input
+                            type="text"
+                            placeholder="Label (optional)"
+                            value={newLabel}
+                            onChange={(e) => setNewLabel(e.target.value)}
+                            className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+
+                        {/* User ID Input */}
+                        <div className="col-span-4">
+                          <input
+                            type="text"
+                            placeholder="User ID (e.g., 123456789)"
+                            value={newUserId}
+                            onChange={(e) => setNewUserId(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                addUserId();
+                              }
+                            }}
+                            className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+
+                        {/* Add Button */}
+                        <div className="col-span-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={addUserId}
+                            className="w-full h-10"
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-gray-600 mb-2">
+                        Allowed users ({allowedUserIds.length}):
+                      </p>
+                      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                        {allowedUserIds.map((user: AllowedUserId, index: number) => (
+                          <div
+                            key={`${user.provider}-${user.id}-${index}`}
+                            className="flex items-center justify-between bg-[#252525] rounded-lg px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-3 flex-1">
+                              <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-400 capitalize">
+                                {user.provider}
+                              </span>
+                              {user.label && (
+                                <span className="text-gray-400 text-xs">{user.label}</span>
+                              )}
+                              <span className="text-gray-300 font-mono">{user.id}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeUserId(user.provider, user.id)}
+                              className="text-gray-500 hover:text-red-400 transition-colors"
+                              title="Remove user"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    // <Input
+                    //   label="Allowed Telegram User IDs"
+                    //   placeholder="e.g., 123456789, 987654321"
+                    //   value={allowedUserIds}
+                    //   onChange={(e) => setAllowedUserIds(e.target.value)}
+                    //   hint="Comma-separated. Get your ID via @userinfobot."
+                    // />
                   )}
                 </div>
               </Card>
