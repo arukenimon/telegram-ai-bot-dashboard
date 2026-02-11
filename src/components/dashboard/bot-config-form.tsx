@@ -13,7 +13,7 @@ interface BotConfigFormProps {
   onClose: () => void;
 }
 
-function normalizeAllowedUserIds(value: unknown): AllowedUserId[] {
+export function normalizeAllowedUserIds(value: unknown): AllowedUserId[] {
   if (!Array.isArray(value)) return [];
 
   return value
@@ -40,8 +40,8 @@ function normalizeAllowedUserIds(value: unknown): AllowedUserId[] {
 
         const provider =
           candidate.provider === "telegram" ||
-          candidate.provider === "whatsapp" ||
-          candidate.provider === "discord"
+            candidate.provider === "whatsapp" ||
+            candidate.provider === "discord"
             ? candidate.provider
             : "telegram";
 
