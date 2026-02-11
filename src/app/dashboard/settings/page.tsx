@@ -158,11 +158,10 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <span
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-                      planColors[profile?.subscription_tier || "free"]
-                    }`}
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[profile?.plan || "free"]
+                      }`}
                   >
-                    {planLabel[profile?.subscription_tier || "free"]}
+                    {planLabel[profile?.plan || "free"]}
                   </span>
                 </div>
               </div>

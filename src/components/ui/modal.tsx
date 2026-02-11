@@ -47,7 +47,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
       {/* Dialog */}
       <div
         className={cn(
-          "relative z-10 w-full max-w-md rounded-xl border border-[#2a2a2a] bg-[#1a1a1a] p-6",
+          "relative z-10 w-full max-w-md max-h-[90vh] flex flex-col rounded-xl border border-[#2a2a2a] bg-[#1a1a1a]",
           "animate-in fade-in zoom-in-95 duration-200",
           className
         )}
@@ -55,8 +55,10 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         aria-modal="true"
         aria-label={title}
       >
-        <h2 className="mb-4 text-lg font-semibold text-white">{title}</h2>
-        {children}
+        <h2 className="mb-4 text-lg font-semibold text-white p-6 pb-0 flex-shrink-0">{title}</h2>
+        <div className="overflow-y-auto px-6 pb-6">
+          {children}
+        </div>
       </div>
     </div>
   );
