@@ -109,7 +109,7 @@ export function Navbar() {
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="border-t border-[#2a2a2a] px-4 pb-4 pt-3 sm:hidden">
+        <div className="border-t border-[#2a2a2a] px-4 pb-4 pt-3 sm:hidden ">
           {user ? (
             <div className="space-y-3">
               <Link
