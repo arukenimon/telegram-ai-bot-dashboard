@@ -13,6 +13,10 @@ import {
   ChevronLeft,
   ChevronRight,
   PawPrint,
+  CardSim,
+  CardSimIcon,
+  CreditCard,
+  CreditCardIcon,
 } from "lucide-react";
 
 const navItems = [
@@ -35,6 +39,11 @@ const navItems = [
     label: "Activity",
     href: "/dashboard/activity",
     icon: Activity,
+  },
+  {
+    label: "Subscription",
+    href: "/dashboard/subscription",
+    icon: CreditCardIcon,
   },
   {
     label: "Settings",
