@@ -9,6 +9,7 @@ import {
   BarChart3,
   Activity,
   Settings,
+  CreditCard,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -36,6 +37,11 @@ const navItems = [
     icon: Activity,
   },
   {
+    label: "Subscription",
+    href: "/dashboard/subscription",
+    icon: CreditCard,
+  },
+  {
     label: "Settings",
     href: "/dashboard/settings",
     icon: Settings,
@@ -55,7 +61,7 @@ export function Sidebar() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex flex-col border-r border-[#2a2a2a] bg-[#0f0f0f] transition-all duration-200",
+          "hidden lg:flex flex-col border-r border-[#2a2a2a] bg-[#0f0f0f] transition-all duration-200 fixed left-0 top-16 bottom-0 z-30",
           collapsed ? "w-16" : "w-56"
         )}
       >
@@ -98,7 +104,9 @@ export function Sidebar() {
         </button>
       </aside>
 
+      {/* Bottom Navigation */}
       {/* Mobile Bottom Navigation */}
+      {/* Show only first 4 items for mobile nav to keep it simple */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#2a2a2a] bg-[#0a0a0a]/95 backdrop-blur-md px-2 py-2 lg:hidden">
         {navItems.slice(0, 4).map((item) => {
           const isActive =

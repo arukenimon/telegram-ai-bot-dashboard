@@ -9,6 +9,8 @@ import { createBrowserClient } from "@supabase/ssr";
  * static generation (they're only active in "use client" components
  * running in the browser).
  */
+
+// This is for client-side usage in "use client" components. It reads from env vars directly.
 export function createClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co",

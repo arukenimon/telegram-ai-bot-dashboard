@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import type { Profile } from "@/types";
@@ -11,6 +11,9 @@ import { ToastContainer } from "@/components/ui/toast-container";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { User, Mail, Shield, CreditCard } from "lucide-react";
+import { UserAuth } from "@/components/contexts/AuthContextProvider";
+import { useQuery } from "@tanstack/react-query";
+import { UserClientController } from "@/controllers/User/_clientController";
 
 /**
  * Settings page — user profile and account management.
@@ -26,23 +29,17 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState("");
 
+  const { user } = UserAuth();
+
   useEffect(() => {
     async function loadProfile() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.push("/signin");
-        return;
-      }
-
-      setEmail(user.email || "");
+      setEmail(user?.email || "");
 
       const { data } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", user.id)
+        .eq("id", user?.id)
         .single();
 
       if (data) {
@@ -54,7 +51,19 @@ export default function SettingsPage() {
     }
 
     loadProfile();
-  }, [supabase, router]);
+  }, [supabase, router, user]);
+
+
+  const _user = new UserClientController();
+
+  const { data, isLoading, isFetching } = useQuery({ // isLoading is used to prevent flashing the "free" plan badge before we load the user's actual subscription from the database
+    queryKey: ["subscription", user?.id],
+    queryFn: async () => {
+      return await _user.getUserSubscription();
+    }
+  })
+
+  // useEffect(() => )
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -89,7 +98,7 @@ export default function SettingsPage() {
 
   const planLabel: Record<string, string> = {
     free: "Free",
-    starter: "Starter",
+    // starter: "Starter",
     pro: "Pro",
     enterprise: "Enterprise",
   };
@@ -161,7 +170,8 @@ export default function SettingsPage() {
                     className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[profile?.plan || "free"]
                       }`}
                   >
-                    {planLabel[profile?.plan || "free"]}
+                    {data?.plan ? planLabel[data.plan] : "Free"}
+                    {/* {planLabel[profile?.plan || "free"]} */}
                   </span>
                 </div>
               </div>
