@@ -80,6 +80,8 @@ export async function POST(
             systemPrompt: "You are a helpful AI assistant.",
             temperature: 0.7,
             maxTokens: 1024,
+            accessMode: "private",
+            allowedUserIds: [],
           },
         });
         await supabase
@@ -124,6 +126,8 @@ export async function POST(
                 systemPrompt: "You are a helpful AI assistant.",
                 temperature: 0.7,
                 maxTokens: 1024,
+                accessMode: "private",
+                allowedUserIds: [],
               },
             });
           } else {
@@ -144,7 +148,7 @@ export async function POST(
         try {
           await deleteBot(bot.id);
         } catch {
-          // Bot may already be removed from PM2 — that's fine
+          // Bot may already be remov     ed from PM2 — that's fine
         }
         await supabase
           .from("bots")

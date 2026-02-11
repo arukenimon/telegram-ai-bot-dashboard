@@ -41,10 +41,13 @@ export async function POST(
 
     // ─── Parse & Validate Input ───────────────────────
     const body = await request.json();
-    const { name, telegramToken, personality } = body as {
+    const { name, telegramToken, personality, temperature, accessMode, allowedUserIds } = body as {
       name?: string;
       telegramToken?: string;
       personality?: string;
+      temperature?: number;
+      accessMode?: "public" | "private";
+      allowedUserIds?: string[];
     };
 
     if (!name || !telegramToken) {
@@ -125,10 +128,22 @@ export async function POST(
     }
 
     // ─── Insert Bot Record ────────────────────────────
+    const normalizedAccessMode =
+      accessMode === "public" || accessMode === "private"
+        ? accessMode
+        : "private";
+    const safeAllowedUserIds = Array.isArray(allowedUserIds)
+      ? allowedUserIds.map((id) => String(id)).filter(Boolean)
+      : [];
+    const parsedTemp = typeof temperature === "number" ? temperature : 0.7;
+    const safeTemperature = Math.min(Math.max(parsedTemp, 0), 2);
+
     const botConfig = {
       systemPrompt: sanitizedPersonality,
-      temperature: 0.7,
+      temperature: safeTemperature,
       maxTokens: 1024,
+      accessMode: normalizedAccessMode,
+      allowedUserIds: safeAllowedUserIds,
     };
 
     const { data: bot, error: insertError } = await supabase

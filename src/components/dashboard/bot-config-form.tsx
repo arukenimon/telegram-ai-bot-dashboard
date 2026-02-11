@@ -7,11 +7,55 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase-browser";
 import { X } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
 interface BotConfigFormProps {
   bot: Bot;
   onClose: () => void;
+}
+
+function normalizeAllowedUserIds(value: unknown): AllowedUserId[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((entry) => {
+      if (entry === null || entry === undefined) return null;
+
+      if (typeof entry === "string" || typeof entry === "number") {
+        const id = String(entry).trim();
+        return id ? { provider: "telegram", id } : null;
+      }
+
+      if (typeof entry === "object") {
+        const candidate = entry as {
+          id?: unknown;
+          provider?: unknown;
+          label?: unknown;
+        };
+        const id =
+          typeof candidate.id === "string" || typeof candidate.id === "number"
+            ? String(candidate.id).trim()
+            : "";
+
+        if (!id) return null;
+
+        const provider =
+          candidate.provider === "telegram" ||
+          candidate.provider === "whatsapp" ||
+          candidate.provider === "discord"
+            ? candidate.provider
+            : "telegram";
+
+        const label =
+          typeof candidate.label === "string" && candidate.label.trim()
+            ? candidate.label.trim()
+            : undefined;
+
+        return { provider, id, label };
+      }
+
+      return null;
+    })
+    .filter((entry): entry is AllowedUserId => Boolean(entry));
 }
 
 /**
@@ -22,12 +66,20 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
   const supabase = createClient();
   const [botName, setBotName] = useState(bot.name);
   const [personality, setPersonality] = useState(bot.bot_config?.systemPrompt || "");
-
-  const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>(
-    bot.bot_config?.allowedUserIds || []
+  const [temperature, setTemperature] = useState(
+    typeof bot.bot_config?.temperature === "number"
+      ? String(bot.bot_config.temperature)
+      : "0.7"
+  );
+  const [accessMode, setAccessMode] = useState<"public" | "private">(
+    bot.bot_config?.accessMode === "public" ? "public" : "private"
   );
 
-  const [newProvider, setNewProvider] = useState<"telegram" | "whatsapp" | "discord">("telegram");
+  const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>(() =>
+    normalizeAllowedUserIds(bot.bot_config?.allowedUserIds)
+  );
+
+  const [newProvider, setNewProvider] = useState<AllowedUserId["provider"]>("telegram");
   const [newLabel, setNewLabel] = useState("");
   const [newUserId, setNewUserId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -78,14 +130,23 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
     setError("");
 
     try {
+      const normalizedAccessMode = accessMode === "public" ? "public" : "private";
+      const parsedTemp = parseFloat(temperature);
+      const numericTemp = Number.isFinite(parsedTemp) ? parsedTemp : 0.7;
+      const safeTemperature = Math.min(Math.max(numericTemp, 0), 2);
+      const normalizedAllowedUserIds = allowedUserIds;
+
       const { error: updateError } = await supabase
         .from("bots")
         .update({
           name: botName.trim(),
           bot_config: {
-            ...bot.bot_config,
+            ...(bot.bot_config ?? {}),
             systemPrompt: personality.trim(),
-            allowedUserIds: allowedUserIds.length > 0 ? allowedUserIds : undefined,
+            temperature: safeTemperature,
+            maxTokens: 1024,
+            accessMode: normalizedAccessMode,
+            allowedUserIds: normalizedAllowedUserIds,
           },
           updated_at: new Date().toISOString(),
         })
@@ -140,13 +201,43 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         hint={`${personality.length}/2000 characters`}
       />
 
+      <Input
+        label="Temperature"
+        type="number"
+        min={0}
+        max={2}
+        step={0.1}
+        value={temperature}
+        onChange={(e) => setTemperature(e.target.value)}
+        hint="Controls creativity. 0 = precise, 2 = more creative."
+      />
+
+      <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-gray-300">
+          Access Mode
+        </label>
+        <select
+          value={accessMode}
+          onChange={(e) =>
+            setAccessMode(e.target.value === "public" ? "public" : "private")
+          }
+          className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+        >
+          <option value="private">Private (recommended)</option>
+          <option value="public">Public</option>
+        </select>
+        <p className="text-xs text-gray-500">
+          Private bots only respond to users listed below.
+        </p>
+      </div>
+
       {/* Access Control Section */}
       <div>
         <label className="block text-sm font-medium text-white mb-2">
           Access Control (Optional)
         </label>
         <p className="text-xs text-gray-500 mb-3">
-          Add user IDs to restrict who can use this bot. Leave empty to allow anyone.
+          Add user IDs to restrict who can use this bot. Applies only when Access Mode is Private.
         </p>
 
         <div className="grid grid-cols-12 gap-2 mb-3">
@@ -154,7 +245,9 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
           <div className="col-span-3">
             <select
               value={newProvider}
-              onChange={(e) => setNewProvider(e.target.value as any)}
+              onChange={(e) =>
+                setNewProvider(e.target.value as AllowedUserId["provider"])
+              }
               className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
               <option value="telegram">Telegram</option>
@@ -272,3 +365,4 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
     </form>
   );
 }
+

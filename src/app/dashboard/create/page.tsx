@@ -23,6 +23,9 @@ export default function CreateBotPage() {
   const [botName, setBotName] = useState("");
   const [telegramToken, setTelegramToken] = useState("");
   const [personality, setPersonality] = useState("");
+  const [temperature, setTemperature] = useState("0.7");
+  const [accessMode, setAccessMode] = useState<"public" | "private">("private");
+  const [allowedUserIds, setAllowedUserIds] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -43,6 +46,12 @@ export default function CreateBotPage() {
       errors.telegramToken = "Invalid token format";
     if (personality.length > 2000)
       errors.personality = "Personality too long (max 2000 characters)";
+    const parsedTemp = parseFloat(temperature);
+    if (Number.isNaN(parsedTemp)) {
+      errors.temperature = "Temperature must be a number";
+    } else if (parsedTemp < 0 || parsedTemp > 2) {
+      errors.temperature = "Temperature must be between 0 and 2";
+    }
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -78,6 +87,12 @@ export default function CreateBotPage() {
           personality:
             personality.trim() ||
             "You are a helpful AI assistant. Be concise and friendly.",
+          temperature: parseFloat(temperature),
+          accessMode,
+          allowedUserIds: allowedUserIds
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean),
         }),
       });
 
@@ -148,6 +163,49 @@ export default function CreateBotPage() {
                     rows={4}
                     hint={`${personality.length}/2000 characters`}
                   />
+
+                  <Input
+                    label="Temperature"
+                    type="number"
+                    min={0}
+                    max={2}
+                    step={0.1}
+                    value={temperature}
+                    onChange={(e) => setTemperature(e.target.value)}
+                    error={fieldErrors.temperature}
+                    hint="Controls creativity. 0 = precise, 2 = more creative."
+                  />
+
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-gray-300">
+                      Access Mode
+                    </label>
+                    <select
+                      value={accessMode}
+                      onChange={(e) =>
+                        setAccessMode(
+                          e.target.value === "public" ? "public" : "private"
+                        )
+                      }
+                      className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+                    >
+                      <option value="private">Private (recommended)</option>
+                      <option value="public">Public</option>
+                    </select>
+                    <p className="text-xs text-gray-500">
+                      Private bots only respond to allowed Telegram users.
+                    </p>
+                  </div>
+
+                  {accessMode === "private" && (
+                    <Input
+                      label="Allowed Telegram User IDs"
+                      placeholder="e.g., 123456789, 987654321"
+                      value={allowedUserIds}
+                      onChange={(e) => setAllowedUserIds(e.target.value)}
+                      hint="Comma-separated. Get your ID via @userinfobot."
+                    />
+                  )}
                 </div>
               </Card>
 
