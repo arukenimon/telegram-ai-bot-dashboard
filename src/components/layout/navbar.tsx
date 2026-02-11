@@ -38,8 +38,8 @@ export function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-[#2a2a2a] bg-[#0a0a0a]/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6">
+    <nav className="fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 border-b border-[#2a2a2a] bg-[#0a0a0a]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-1.5 font-bold text-base sm:gap-2 sm:text-lg">
           <PawPrint className="h-4 w-4 text-teal-400 sm:h-5 sm:w-5" />
