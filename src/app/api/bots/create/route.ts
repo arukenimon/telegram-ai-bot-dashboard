@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase-server";
 import { startBot } from "@/lib/bot-host";
 import { isValidTelegramToken, sanitizePersonality } from "@/utils";
 import { PLAN_LIMITS } from "@/types";
-import type { ApiResponse, Plan } from "@/types";
+import type { AllowedUserId, ApiResponse, Plan } from "@/types";
 
 /**
  * POST /api/bots/create
@@ -47,7 +47,7 @@ export async function POST(
       personality?: string;
       temperature?: number;
       accessMode?: "public" | "private";
-      allowedUserIds?: string[];
+      allowedUserIds?: AllowedUserId[];
     };
 
     if (!name || !telegramToken) {
@@ -133,7 +133,12 @@ export async function POST(
         ? accessMode
         : "private";
     const safeAllowedUserIds = Array.isArray(allowedUserIds)
-      ? allowedUserIds.map((id) => String(id)).filter(Boolean)
+      ? allowedUserIds.map((entry) => ({
+        provider:
+          entry.provider === "telegram" ? "telegram" : "unknown",
+        id: String(entry.id),
+        label: entry.label,
+      }))
       : [];
     const parsedTemp = typeof temperature === "number" ? temperature : 0.7;
     const safeTemperature = Math.min(Math.max(parsedTemp, 0), 2);
@@ -143,7 +148,7 @@ export async function POST(
       temperature: safeTemperature,
       maxTokens: 1024,
       accessMode: normalizedAccessMode,
-      allowedUserIds: safeAllowedUserIds,
+      allowedUserIds: safeAllowedUserIds, // Store the allowed user IDs in the bot configuration, this will prevent unauthorized access to the bot and ensure that only specified users can interact with it based on the defined access mode.
     };
 
     const { data: bot, error: insertError } = await supabase
