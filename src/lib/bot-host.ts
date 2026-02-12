@@ -19,9 +19,10 @@ console.log("[bot-host] Initialized with URL:", BOT_HOST_URL);
 async function callBotHost<T>(
   path: string,
   method: string = "POST",
-  body?: Record<string, unknown>
+  body?: Record<string, unknown>,
+  base_url?: string
 ): Promise<T> {
-  const url = `${BOT_HOST_URL}${path}`;
+  const url = `${base_url ?? BOT_HOST_URL}${path}`;
   console.log(`[bot-host] ${method} ${url}`);
 
   let res: Response;
@@ -73,32 +74,228 @@ async function callBotHost<T>(
 //   POST   /bots/:botId/restart
 //   GET    /bots/:botId/status
 //   GET    /bots
+// This basically acts as a proxy to the bot host, allowing us to handle host errors gracefully and log them in the dashboard without breaking the user experience.
+
+// This file also includes the getBotHostStatus and getHostHealth functions, which call the bot host's /bots and /health endpoints to retrieve status information for the dashboard.
 
 export async function startBot(params: BotHostStartParams) {
-  return callBotHost(`/bots/${params.botId}/start`, "POST", {
-    botName: params.botName,
-    telegramToken: params.telegramToken,
-    botConfig: params.botConfig ?? {},
-  });
+
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost(`/bots/${params.botId}/start`, "POST", {
+      botName: params.botName,
+      telegramToken: params.telegramToken,
+      botConfig: params.botConfig ?? {},
+    }, 'http://localhost:4000'),
+    callBotHost(`/bots/${params.botId}/start`, "POST", {
+      botName: params.botName,
+      telegramToken: params.telegramToken,
+      botConfig: params.botConfig ?? {},
+    }, 'https://bothost.ketonu.com'),
+  ]);
+
+
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
+
+  // return callBotHost(`/bots/${params.botId}/start`, "POST", {
+  //   botName: params.botName,
+  //   telegramToken: params.telegramToken,
+  //   botConfig: params.botConfig ?? {},
+  // });
 }
 
 export async function stopBot(botId: string) {
-  return callBotHost(`/bots/${botId}/stop`, "POST");
+  // const [local, production] = await Promise.all([
+  //   callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'http://localhost:4000'),
+  //   callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'http://localhost:4000'),
+    callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
 }
 
 export async function restartBot(botId: string) {
-  return callBotHost(`/bots/${botId}/restart`, "POST");
+
+  // const [local, production] = await Promise.all([
+  //   callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'http://localhost:4000'),
+  //   callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'http://localhost:4000'),
+    callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
 }
 
 export async function deleteBot(botId: string) {
   // Bot host uses stop to remove the process — there's no separate DELETE route
-  return callBotHost(`/bots/${botId}/stop`, "POST");
+  //return callBotHost(`/bots/${botId}/stop`, "POST");
+
+  // const [local, production] = await Promise.all([
+  //   callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'http://localhost:4000'),
+  //   callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+
+
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'http://localhost:4000'),
+    callBotHost(`/bots/${botId}/stop`, "POST", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
+}
+export async function statusBot(botId: string) {
+  // Bot host uses stop to remove the process — there's no separate DELETE route
+
+  // const [local, production] = await Promise.all([
+  //   callBotHost(`/bots/${botId}/status`, "GET", undefined, 'http://localhost:4000'),
+  //   callBotHost(`/bots/${botId}/status`, "GET", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+
+
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+  //return callBotHost(`/bots`, "GET");
+
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost(`/bots/${botId}/status`, "GET", undefined, 'http://localhost:4000'),
+    callBotHost(`/bots/${botId}/status`, "GET", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
 }
 
 export async function getBotHostStatus(): Promise<BotHostStatusResponse> {
-  return callBotHost<BotHostStatusResponse>("/bots", "GET");
+
+
+  // const [local, production] = await Promise.all([
+  //   callBotHost<BotHostStatusResponse>(`/bots/`, "GET", undefined, 'http://localhost:4000'),
+  //   callBotHost<BotHostStatusResponse>(`/bots/`, "GET", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+
+
+
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost<BotHostStatusResponse>(`/bots/`, "GET", undefined, 'http://localhost:4000'),
+    callBotHost<BotHostStatusResponse>(`/bots/`, "GET", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
+
+  //return callBotHost<BotHostStatusResponse>("/bots", "GET");
 }
 
 export async function getHostHealth(): Promise<BotHostHealthResponse> {
-  return callBotHost<BotHostHealthResponse>("/health", "GET");
+
+  // return callBotHost<BotHostHealthResponse>(`/health`, "GET"),
+  // const [local, production] = await Promise.all([
+  //   callBotHost<BotHostHealthResponse>(`/health`, "GET", undefined, 'http://localhost:4000'),
+  //   callBotHost<BotHostHealthResponse>(`/health`, "GET", undefined, 'https://bothost.ketonu.com'),
+  // ]);
+
+  // if (BOT_HOST_URL == 'https://bothost.ketonu.com') {
+  //   return production;
+  // } else {
+  //   return local;
+  // }
+
+  const [localResult, prodResult] = await Promise.allSettled([
+    callBotHost<BotHostHealthResponse>(`/health`, "GET", undefined, 'http://localhost:4000'),
+    callBotHost<BotHostHealthResponse>(`/health`, "GET", undefined, 'https://bothost.ketonu.com'),
+  ]);
+
+  // Handle potential failures gracefully
+  if (BOT_HOST_URL === 'https://bothost.ketonu.com') {
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    if (localResult.status === 'fulfilled') return localResult.value;
+    throw prodResult.reason ?? localResult.reason;
+  } else {
+    if (localResult.status === 'fulfilled') return localResult.value;
+    if (prodResult.status === 'fulfilled') return prodResult.value;
+    throw localResult.reason ?? prodResult.reason;
+  }
 }

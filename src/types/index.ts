@@ -187,7 +187,7 @@ export type BotEvent =
   | "health_check"
   | "restarted";
 
-export type BotAction = "start" | "stop" | "restart" | "delete";
+export type BotAction = "start" | "stop" | "restart" | "delete" | "status";
 
 export type Plan = "free" | "pro" | "enterprise";
 

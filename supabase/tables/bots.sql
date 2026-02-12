@@ -5,7 +5,7 @@ create table public.bots (
   status text null default 'stopped'::text,
   telegram_token text null,
   telegram_bot_username text null,
-  bot_config jsonb null default '{"maxTokens": 8192, "temperature": 0.7, "systemPrompt": "You are a helpful AI assistant.", "accessMode": "private", "allowedUserIds": []}'::jsonb,
+  bot_config jsonb null default '{"maxTokens": 8192, "accessMode": "private", "temperature": 0.7, "systemPrompt": "You are a helpful AI assistant.", "allowedUserIds": []}'::jsonb,
   api_key text null default encode(extensions.gen_random_bytes (32), 'hex'::text),
   host_server text null default 'openclaw-bot-host'::text,
   created_at timestamp with time zone null default now(),
