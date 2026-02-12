@@ -77,6 +77,7 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
+          apiKey: bot.api_key,
           botConfig: {
             ...(bot.bot_config ?? {}),
             model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
@@ -126,20 +127,21 @@ export async function POST(
             console.log(
               `Bot ${bot.id} not found in PM2 — falling back to start`,
             );
-            await startBot({
-              botId: bot.id,
-              botName: bot.name,
-              telegramToken: bot.telegram_token,
-              botConfig: {
-                ...(bot.bot_config ?? {}),
-                model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
-                systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
-                temperature: bot.bot_config?.temperature ?? 0.7,
-                maxTokens: bot.bot_config?.maxTokens ?? 8192,
-                accessMode: bot.bot_config?.accessMode ?? "private",
-                allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
-              },
-            });
+              await startBot({
+                botId: bot.id,
+                botName: bot.name,
+                telegramToken: bot.telegram_token,
+                apiKey: bot.api_key,
+                botConfig: {
+                  ...(bot.bot_config ?? {}),
+                  model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+                  systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
+                  temperature: bot.bot_config?.temperature ?? 0.7,
+                  maxTokens: bot.bot_config?.maxTokens ?? 8192,
+                  accessMode: bot.bot_config?.accessMode ?? "private",
+                  allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
+                },
+              });
           } else {
             throw restartError;
           }

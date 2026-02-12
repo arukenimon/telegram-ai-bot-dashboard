@@ -79,17 +79,18 @@ async function callBotHost<T>(
 // This file also includes the getBotHostStatus and getHostHealth functions, which call the bot host's /bots and /health endpoints to retrieve status information for the dashboard.
 
 export async function startBot(params: BotHostStartParams) {
-
   const [localResult, prodResult] = await Promise.allSettled([
     callBotHost(`/bots/${params.botId}/start`, "POST", {
       botName: params.botName,
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
+      apiKey: params.apiKey ?? null,
     }, 'http://localhost:4000'),
     callBotHost(`/bots/${params.botId}/start`, "POST", {
       botName: params.botName,
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
+      apiKey: params.apiKey ?? null,
     }, 'https://bothost.ketonu.com'),
   ]);
 
