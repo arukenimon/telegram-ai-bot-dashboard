@@ -358,16 +358,6 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
           </div>
 
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={statusBot}
-            className="w-full h-10"
-          >
-            STATUS
-          </Button>
-
           {/* Add Button */}
           <div className="col-span-2">
             <Button
