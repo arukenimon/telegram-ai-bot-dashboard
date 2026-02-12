@@ -1,35 +1,18 @@
+'use server'
 import Stripe from "stripe";
 import { IHonoApp } from "../route";
+import { StripeController } from "@/controllers/Stripe/_controller";
+import { Plan } from "@/types";
+import { createAdminClient } from "@/lib/supabase-server";
+import { PLAN_PRICE_IDS } from "@/constants/Stripe/_constants";
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const handleAccountUpdated = async (account: Stripe.Account) => {
-    console.log('acccount', account);
-    // let status: stripe_account_status = 'inactive';
+const _stripe = new StripeController();
 
-    // if (account.details_submitted) {
-    //     if (account.charges_enabled && account.payouts_enabled) {
-    //         status = 'active';
-    //     } else {
-    //         status = 'pending';
-    //     }
-    // } else {
-    //     status = 'inactive';
-    // }
 
-    // await prisma.stripe_accounts.update({
-    //     where: {
-    //         stripe_account_id: account.id
-    //     },
-    //     data: {
-    //         stripe_account_status: status,
-    //         stripe_onboarding_complete: account.details_submitted,
-    //         //stripe_onboarding_url: null,
-    //         stripe_account_email: account.email || null,
-    //     }
-    // })
 
-}
 // For subscriptions
+// This will be called when an invoice payment succeeds. We use it to activate the user's subscription in our database. // If recurring payments are successful, Stripe will send us an invoice.payment_succeeded event, which we handle in the webhook route below. In that handler, we update our database to mark the user's subscription as active and set the current period end date based on the invoice data from Stripe. This way, we can keep track of the user's subscription status and when their next billing cycle is due.
 const handleInvoicePaymentSucceeded = async (session: Stripe.Invoice) => {
 
     console.log('Invoice payment succeeded:', session);
@@ -43,37 +26,60 @@ const handleInvoicePaymentSucceeded = async (session: Stripe.Invoice) => {
         throw new Error("Missing subscription ID on invoice");
     }
 
-    // const { data, error } = await supabase
-    //     .from("stripe_housing_payments")
-    //     .upsert(
-    //         {
-    //             post_id: Number(metadata?.post_id),
-    //             user_id: metadata?.buyer_id || '',
-    //             checkout_session_id: session.id,
-    //             subscriptionID: subscriptionId,
-    //             status: "active",
-    //             updated_at: new Date(),
-    //             lastPaymentDate: new Date(
-    //                 (session.status_transitions.paid_at ?? session.created) * 1000
-    //             ),
-    //             endPaymentDate: new Date(session.lines.data[0].period.end * 1000),
-    //         },
-    //         {
-    //             onConflict: "subscriptionID"
-    //         }
-    //     );
+    // Use admin client to bypass RLS for subscription management
+    const supabase = createAdminClient();
 
-    // if (error) {
-    //     throw error;
-    // }
+    const price = PLAN_PRICE_IDS[metadata?.plan as Plan];
 
+    const { data, error } = await supabase
+        .from("subscriptions")
+        .upsert(
+            {
+                user_id: metadata?.user_id || '',
+                stripe_subscription_id: subscriptionId,
+                stripe_customer_id: session.customer as string,
+                stripe_price_id: price,
+                plan: metadata?.plan as Plan,
+                current_period_start: new Date(session.lines.data[0].period.start * 1000), // data[0] because we only have 1 line item
+                current_period_end: new Date(session.lines.data[0].period.end * 1000), // * 1000 because Stripe gives us seconds, but JS Date needs milliseconds
+                cancel_at_period_end: false, // This will be updated by the subscription update webhook if the user cancels, but we set it to false here since they just successfully paid
+                canceled_at: null, // This will be updated by the subscription update webhook if the user cancels, but we set it to null here since they just successfully paid
+                status: session.status, // Invoice payment succeeded means subscription is active
+            }, {
+            onConflict: "user_id"
+        }
+        );
 
+    if (error) {
+        throw error;
+    }
 
-    //   //const status_ = session.paid ? 'paid' : 'unpaid';
-
+    // Update user's plan in profiles table
+    await supabase
+        .from("profiles")
+        .update({ plan: metadata?.plan as Plan })
+        .eq("id", metadata?.user_id);
 }
-const handleInvoicePaymentFailed = async (session: Stripe.Invoice) => {
+// const handleInvoicePaymentFailed = async (session: Stripe.Invoice) => {
 
+//     console.log('Invoice payment failed:', session);
+//     const metadata = session.lines.data[0].metadata;
+//     const subscriptionId =
+//         typeof session.lines.data[0].subscription === "string"
+//             ? session.lines.data[0].subscription
+//             : session.lines.data[0].subscription?.id;
+
+//     const supabase = createAdminClient();
+//     await supabase.from("subscriptions")
+//         .update({
+//             status: "inactive",
+//             cancel_at_period_end: false,
+//             canceled_at: new Date(),
+//         })
+//         .eq("stripe_subscription_id", subscriptionId);
+// }
+
+const handleInvoicePaymentFailed = async (session: Stripe.Invoice) => {
     console.log('Invoice payment failed:', session);
     const metadata = session.lines.data[0].metadata;
     const subscriptionId =
@@ -81,68 +87,55 @@ const handleInvoicePaymentFailed = async (session: Stripe.Invoice) => {
             ? session.lines.data[0].subscription
             : session.lines.data[0].subscription?.id;
 
+    if (!subscriptionId) return;
+
+    const subscription = await _stripe.stripe.subscriptions.retrieve(subscriptionId);
+
+    const supabase = createAdminClient();
 
 
-    // await prisma.stripe_housing_payments.update({
-    //     where: {
-    //         subscriptionID: subscriptionId
-    //     },
-    //     data: {
-    //         status: "past_due",
-    //     }
-    // })
-}
-// For one-time payments
-const handlePaymentIntentSucceeded = async (session: Stripe.PaymentIntent) => {
-
-    console.log('Payment intent succeeded:', session);
-
-    const metadata = session.metadata;
-    // await prisma.$transaction(async (prisma) => {
-    //     await prisma.payments.create({
-    //         data: {
-    //             post_id: Number(session.metadata?.post_id),
-    //             user_id: metadata?.buyer_id,
-    //             checkout_session_id: session.id,
-    //             status: "paid",
-    //             amount_in_cents: Number(metadata?.price) * 100,
-    //             application_fee_in_cents: Math.floor((Number(metadata?.price) * 100) * 0.15), // 15% fee
-    //             session_url: null,//session.
-    //             currency_id: Number(session?.metadata?.currency_id),
-    //             payment_provider_id: 2, // Stripe 
-    //             amount: Number(metadata?.price),
-    //         }
-    //     })
-    //     await prisma.post.update({
-    //         where: {
-    //             id: Number(session.metadata?.post_id),
-    //         },
-    //         data: {
-    //             status_payment: 'sold',
-    //         }
-    //     })
-    //     await soldBy(metadata.buyer_id, { id: session.metadata.post_id, user_id: metadata.buyer_id } as PostData, prisma);
-    // });
-
-
-}
+    // Mark the subscription as past_due in our database so we can restrict access in our app and prompt the user to update their payment method. We also set cancel_at_period_end to false and canceled_at to the current date, since the subscription is effectively canceled from our perspective due to non-payment, even though Stripe may still consider it active until the end of the billing cycle.
+    await supabase.from("subscriptions").update({
+        status: subscription.status, // ← real Stripe status
+        cancel_at_period_end: subscription.cancel_at_period_end,
+        current_period_start: new Date(subscription.items.data[0].current_period_start * 1000),
+        current_period_end: new Date(subscription.items.data[0].current_period_end * 1000),
+    }).eq("stripe_subscription_id", subscription.id);
+};
 
 const handleSubscriptionDeleted = async (subscription: Stripe.Subscription) => {
     console.log('Subscription deleted:', subscription);
     const metadata = subscription.metadata;
-    // await prisma.stripe_housing_payments.update({
-    //     where: {
-    //         subscriptionID: subscription.id
-    //     },
-    //     data: {
-    //         status: "canceled",
-    //         cancelled_at: new Date(),
-    //         updated_at: new Date(),
-    //     }
-    // })
+
+    const supabase = createAdminClient();
+    await supabase.from("subscriptions")
+        .update({
+            status: "inactive",
+            cancel_at_period_end: false,
+            canceled_at: new Date(),
+        })
+        .eq("stripe_subscription_id", subscription.id);
 }
-export function registerStripeRoutes(app: IHonoApp) {
-    app.post('api/hono/stripe-webhook', async (c) => {
+
+const handleCustomerSubscriptionUpdated = async (subscription: Stripe.Subscription) => {
+
+
+    const supabase = createAdminClient();
+    await supabase.from("subscriptions")
+        .update({
+            status: subscription.status,
+            cancel_at_period_end: subscription.cancel_at_period_end,
+            current_period_start: new Date(subscription.items.data[0].current_period_start * 1000),
+            current_period_end: new Date(subscription.items.data[0].current_period_end * 1000),
+            canceled_at: null,
+            plan: subscription.metadata.plan as Plan,
+        })
+        .eq("stripe_subscription_id", subscription.id);
+
+}
+
+export async function registerStripeRoutes(app: IHonoApp) {
+    app.post('/api/hono/stripe-webhook', async (c) => {
         const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
         let event: Stripe.Event;
@@ -169,11 +162,10 @@ export function registerStripeRoutes(app: IHonoApp) {
                 return c.json({ error: 'Webhook signature verification failed.' }, 400);
             }
             const handlers: Record<string, () => Promise<unknown>> = {
-                'account.updated': async () => handleAccountUpdated(event.data.object as Stripe.Account),
                 'invoice.payment_succeeded': async () => handleInvoicePaymentSucceeded(event.data.object as Stripe.Invoice),
-                'payment_intent.succeeded': async () => handlePaymentIntentSucceeded(event.data.object as Stripe.PaymentIntent),
-                'customer.subscription.deleted': async () => handleSubscriptionDeleted(event.data.object as Stripe.Subscription),
-                'invoice.payment_failed': async () => handleInvoicePaymentFailed(event.data.object as Stripe.Invoice),
+                'customer.subscription.deleted': async () => handleSubscriptionDeleted(event.data.object as Stripe.Subscription), // This is triggered when a subscription is canceled from the Stripe dashboard or if the subscription is deleted for any reason (like failed payments and Stripe's dunning process)
+                'invoice.payment_failed': async () => handleInvoicePaymentFailed(event.data.object as Stripe.Invoice), // This is triggered when a payment for an invoice fails, which can happen if the user's card is declined or if there are insufficient funds. We can use this event to mark the user's subscription as past_due in our database and potentially notify them to update their payment information.
+                'customer.subscription.updated': async () => handleCustomerSubscriptionUpdated(event.data.object as Stripe.Subscription), // This is triggered when a subscription is updated, which can happen when a user changes their subscription plan, updates their payment method, or if Stripe automatically updates the subscription status due to payment issues. We can use this event to keep our database in sync with the latest subscription status and details from Stripe.
             }
             if (handlers[event.type]) {
                 await handlers[event.type]();
@@ -183,5 +175,15 @@ export function registerStripeRoutes(app: IHonoApp) {
             // Return a response to acknowledge receipt of the event
             return c.json({ received: true });
         }
-    })
+    }),
+
+        app.post('/api/hono/stripe-subscribe', async (c) => {
+
+            const { plan } = await c.req.json() as { plan: Plan };
+            const origin = c.req.header("origin") || new URL(c.req.url).origin;
+
+            const result = await _stripe.subscribe({ plan, origin });
+
+            return c.json({ success: true, ...result });
+        });
 }

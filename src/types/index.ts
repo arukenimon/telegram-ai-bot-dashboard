@@ -9,6 +9,23 @@ export interface Profile {
   updated_at: string;
 }
 
+
+export interface PlanFeature {
+  name: string;
+  included: boolean;
+}
+
+export interface PlanDetails {
+  id: Plan;
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  maxBots: number;
+  features: PlanFeature[];
+  highlighted?: boolean;
+}
+
 export type AllowedUserId = {
   provider: "telegram" | "whatsapp" | "discord";
   label?: string;
@@ -173,6 +190,8 @@ export type BotEvent =
 export type BotAction = "start" | "stop" | "restart" | "delete";
 
 export type Plan = "free" | "pro" | "enterprise";
+
+
 
 export type MessageType =
   | "text"
