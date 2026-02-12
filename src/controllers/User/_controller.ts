@@ -21,12 +21,12 @@ export class UserController extends SupabaseController {
             .from("subscriptions")
             .select("*")
             .eq("user_id", user.id)
-            .eq("status", "active")
-            .single();
+            .in("status", ["active", "paid"])
+            .maybeSingle();
         if (error) {
             console.error("Error fetching subscription:", error);
             return null;
         }
-        return subscription;
+        return subscription ?? null;
     }
 }
