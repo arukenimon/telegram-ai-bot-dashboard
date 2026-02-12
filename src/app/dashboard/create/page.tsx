@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { isValidTelegramToken } from "@/utils";
@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { TokenInstructions } from "@/components/auth/token-instructions";
 import { DemoVideo } from "@/components/auth/demo-video";
 import { AllowedUserId } from "@/types";
-import { normalizeAllowedUserIds } from "@/components/dashboard/bot-config-form";
+import { getModelsForProvider, DEFAULT_MODEL } from "@/lib/ai-models";
 import { X } from "lucide-react";
 
 /**
@@ -28,13 +28,9 @@ export default function CreateBotPage() {
   const [personality, setPersonality] = useState("");
   const [temperature, setTemperature] = useState("0.7");
   const [accessMode, setAccessMode] = useState<"public" | "private">("private");
-
-  useEffect(() => console.log(accessMode), [accessMode])
-  //const [allowedUserIds, setAllowedUserIds] = useState("");
-  const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>(() =>
-    // normalizeAllowedUserIds(bot.bot_config?.allowedUserIds)
-    []
-  );
+  const [model, setModel] = useState(DEFAULT_MODEL);
+  const [maxTokens, setMaxTokens] = useState("8192");
+  const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>([]);
 
   const [newProvider, setNewProvider] = useState<AllowedUserId["provider"]>("telegram");
   const [newLabel, setNewLabel] = useState("");
@@ -63,8 +59,12 @@ export default function CreateBotPage() {
     const parsedTemp = parseFloat(temperature);
     if (Number.isNaN(parsedTemp)) {
       errors.temperature = "Temperature must be a number";
-    } else if (parsedTemp < 0 || parsedTemp > 2) {
+    } else     if (parsedTemp < 0 || parsedTemp > 2) {
       errors.temperature = "Temperature must be between 0 and 2";
+    }
+    const parsedMaxTokens = parseInt(maxTokens, 10);
+    if (Number.isNaN(parsedMaxTokens) || parsedMaxTokens < 256 || parsedMaxTokens > 65536) {
+      errors.maxTokens = "Max tokens must be between 256 and 65536";
     }
 
     setFieldErrors(errors);
@@ -103,9 +103,11 @@ export default function CreateBotPage() {
             "You are a helpful AI assistant. Be concise and friendly.",
           temperature: parseFloat(temperature),
           accessMode,
+          model,
+          maxTokens: parseInt(maxTokens, 10),
           allowedUserIds: allowedUserIds
             .map((u) => ({ provider: u.provider, id: u.id, label: u.label }))
-            .filter(Boolean), // This ensures we only send valid entries to the backend
+            .filter(Boolean),
         }),
       });
 
@@ -228,6 +230,38 @@ export default function CreateBotPage() {
                     hint="Controls creativity. 0 = precise, 2 = more creative."
                   />
 
+                  <Input
+                    label="Max Response Tokens"
+                    type="number"
+                    min={256}
+                    max={65536}
+                    step={256}
+                    value={maxTokens}
+                    onChange={(e) => setMaxTokens(e.target.value)}
+                    error={fieldErrors.maxTokens}
+                    hint="Higher = longer responses. Default 8192. Telegram has a 4096 character limit per message."
+                  />
+
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-gray-300">
+                      AI Model
+                    </label>
+                    <select
+                      value={model}
+                      onChange={(e) => setModel(e.target.value)}
+                      className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+                    >
+                      {getModelsForProvider("google").map((m) => (
+                        <option key={m.providerModel} value={m.providerModel}>
+                          {m.name} — {m.description}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-500">
+                      Higher-tier models produce better responses.
+                    </p>
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="block text-sm font-medium text-gray-300">
                       Access Mode
@@ -340,13 +374,6 @@ export default function CreateBotPage() {
                         ))}
                       </div>
                     </div>
-                    // <Input
-                    //   label="Allowed Telegram User IDs"
-                    //   placeholder="e.g., 123456789, 987654321"
-                    //   value={allowedUserIds}
-                    //   onChange={(e) => setAllowedUserIds(e.target.value)}
-                    //   hint="Comma-separated. Get your ID via @userinfobot."
-                    // />
                   )}
                 </div>
               </Card>
