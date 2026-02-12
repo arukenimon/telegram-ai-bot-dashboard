@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import type { AllowedUserId, Bot } from "@/types";
+import {
+  getModelsForProvider,
+  getModelByProviderModel,
+  DEFAULT_MODEL,
+} from "@/lib/ai-models";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -74,6 +79,20 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
   const [accessMode, setAccessMode] = useState<"public" | "private">(
     bot.bot_config?.accessMode === "public" ? "public" : "private"
   );
+  const [model, setModel] = useState(
+    bot.ai_model && getModelByProviderModel(bot.ai_model)
+      ? bot.ai_model
+      : bot.bot_config?.model && getModelByProviderModel(bot.bot_config.model)
+        ? bot.bot_config.model
+        : DEFAULT_MODEL
+  );
+  const [maxTokens, setMaxTokens] = useState(
+    String(
+      typeof bot.bot_config?.maxTokens === "number" && bot.bot_config.maxTokens >= 256
+        ? bot.bot_config.maxTokens
+        : 8192
+    )
+  );
 
   const [allowedUserIds, setAllowedUserIds] = useState<AllowedUserId[]>(() =>
     normalizeAllowedUserIds(bot.bot_config?.allowedUserIds)
@@ -134,19 +153,25 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
       const parsedTemp = parseFloat(temperature);
       const numericTemp = Number.isFinite(parsedTemp) ? parsedTemp : 0.7;
       const safeTemperature = Math.min(Math.max(numericTemp, 0), 2);
+      const parsedMaxTokens = parseInt(maxTokens, 10);
+      const safeMaxTokens = Number.isFinite(parsedMaxTokens)
+        ? Math.min(Math.max(parsedMaxTokens, 256), 65536)
+        : 8192;
       const normalizedAllowedUserIds = allowedUserIds;
 
       const { error: updateError } = await supabase
         .from("bots")
         .update({
           name: botName.trim(),
+          ai_model: model,
           bot_config: {
             ...(bot.bot_config ?? {}),
             systemPrompt: personality.trim(),
             temperature: safeTemperature,
-            maxTokens: 1024,
+            maxTokens: safeMaxTokens,
             accessMode: normalizedAccessMode,
             allowedUserIds: normalizedAllowedUserIds,
+            model,
           },
           updated_at: new Date().toISOString(),
         })
@@ -184,6 +209,23 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
     }
   }
 
+  async function statusBot() {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (session) {
+      await fetch(`/api/bots/${bot.id}/action`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action: "status" }),
+      });
+    }
+  }
+
   return (
     <form onSubmit={handleSave} className="space-y-5">
       <Input
@@ -211,6 +253,37 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         onChange={(e) => setTemperature(e.target.value)}
         hint="Controls creativity. 0 = precise, 2 = more creative."
       />
+
+      <Input
+        label="Max Response Tokens"
+        type="number"
+        min={256}
+        max={65536}
+        step={256}
+        value={maxTokens}
+        onChange={(e) => setMaxTokens(e.target.value)}
+        hint="Higher = longer responses (default 8192). Prevents cut-off replies."
+      />
+
+      <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-gray-300">
+          AI Model
+        </label>
+        <select
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+        >
+          {getModelsForProvider("google").map((m) => (
+            <option key={m.providerModel} value={m.providerModel}>
+              {m.name} — {m.description}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-gray-500">
+          Higher-tier models produce better responses.
+        </p>
+      </div>
 
       <div className="space-y-1.5">
         <label className="block text-sm font-medium text-gray-300">
@@ -283,6 +356,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
               className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
+
 
           {/* Add Button */}
           <div className="col-span-2">

@@ -322,9 +322,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
     }
 
-    const inputTokens = body.inputTokens || 0;
-    const outputTokens = body.outputTokens || 0;
+    const inputTokens = body.inputTokens ?? 0;
+    const outputTokens = body.outputTokens ?? 0;
 
+    // Log when outbound message has no tokens (helps debug token tracking)
+    if (body.direction === "outbound" && inputTokens === 0 && outputTokens === 0) {
+      console.warn(
+        "[webhook/message] Outbound message with 0 tokens — bot host may not be sending usageMetadata",
+        { botId: body.botId, model: body.model }
+      );
+    }
+
+    const messageMetadata = {
+      ...(body.metadata || {}),
+      ...(body.model ? { model: body.model } : {}),
+    };
     // ── 1. Insert chat message ──────────────────────────────
     try {
       const { error: msgError } = await supabase.from("chat_messages").insert({
@@ -339,7 +351,7 @@ export async function POST(request: Request) {
         output_tokens: outputTokens,
         response_time_ms: body.responseTimeMs || null,
         session_key: body.sessionKey || null,
-        metadata: body.metadata || {},
+        metadata: messageMetadata,
       });
 
       if (msgError) {

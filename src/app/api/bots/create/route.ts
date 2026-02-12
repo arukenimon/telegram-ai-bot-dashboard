@@ -4,6 +4,10 @@ import { startBot } from "@/lib/bot-host";
 import { isValidTelegramToken, sanitizePersonality } from "@/utils";
 import { PLAN_LIMITS } from "@/types";
 import type { AllowedUserId, ApiResponse, Plan } from "@/types";
+import {
+  isValidModel,
+  DEFAULT_MODEL,
+} from "@/lib/ai-models";
 
 /**
  * POST /api/bots/create
@@ -41,12 +45,14 @@ export async function POST(
 
     // ─── Parse & Validate Input ───────────────────────
     const body = await request.json();
-    const { name, telegramToken, personality, temperature, accessMode, allowedUserIds } = body as {
+    const { name, telegramToken, personality, temperature, accessMode, model, maxTokens, allowedUserIds } = body as {
       name?: string;
       telegramToken?: string;
       personality?: string;
       temperature?: number;
       accessMode?: "public" | "private";
+      model?: string;
+      maxTokens?: number;
       allowedUserIds?: AllowedUserId[];
     };
 
@@ -74,6 +80,17 @@ export async function POST(
     const sanitizedPersonality = sanitizePersonality(
       personality || "You are a helpful AI assistant. Be concise and friendly."
     );
+
+    const resolvedModel = model?.trim() || DEFAULT_MODEL;
+    if (!isValidModel(resolvedModel)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid AI model: ${resolvedModel}. Use a valid provider/model (e.g. google/gemini-2.5-flash).`,
+        },
+        { status: 400 }
+      );
+    }
 
     // ─── Ensure Profile Exists ─────────────────────────
     // The trigger should create a profile on signup, but we
@@ -142,13 +159,16 @@ export async function POST(
       : [];
     const parsedTemp = typeof temperature === "number" ? temperature : 0.7;
     const safeTemperature = Math.min(Math.max(parsedTemp, 0), 2);
+    const parsedMaxTokens = typeof maxTokens === "number" ? maxTokens : 8192;
+    const safeMaxTokens = Math.min(Math.max(parsedMaxTokens, 256), 65536);
 
     const botConfig = {
       systemPrompt: sanitizedPersonality,
       temperature: safeTemperature,
-      maxTokens: 1024,
+      maxTokens: safeMaxTokens,
       accessMode: normalizedAccessMode,
-      allowedUserIds: safeAllowedUserIds, // Store the allowed user IDs in the bot configuration, this will prevent unauthorized access to the bot and ensure that only specified users can interact with it based on the defined access mode.
+      allowedUserIds: safeAllowedUserIds,
+      model: resolvedModel,
     };
 
     const { data: bot, error: insertError } = await supabase
@@ -158,6 +178,7 @@ export async function POST(
         name: name.trim(),
         telegram_token: telegramToken.trim(),
         bot_config: botConfig,
+        ai_model: resolvedModel,
         status: "stopped",
       })
       .select()

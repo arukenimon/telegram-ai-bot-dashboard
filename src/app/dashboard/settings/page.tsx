@@ -7,10 +7,14 @@ import type { Profile } from "@/types";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { ToastContainer } from "@/components/ui/toast-container";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { User, Mail, Shield, CreditCard } from "lucide-react";
+import { UserAuth } from "@/components/contexts/AuthContextProvider";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { UserClientController } from "@/controllers/User/_clientController";
 
 /**
  * Settings page — user profile and account management.
@@ -19,30 +23,27 @@ export default function SettingsPage() {
   const supabase = createClient();
   const router = useRouter();
   const { toasts, addToast, removeToast } = useToast();
+  const queryClient = useQueryClient();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+
+  const { user } = UserAuth();
 
   useEffect(() => {
     async function loadProfile() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.push("/signin");
-        return;
-      }
-
-      setEmail(user.email || "");
+      setEmail(user?.email || "");
 
       const { data } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", user.id)
+        .eq("id", user?.id)
         .single();
 
       if (data) {
@@ -54,7 +55,20 @@ export default function SettingsPage() {
     }
 
     loadProfile();
-  }, [supabase, router]);
+  }, [supabase, router, user]);
+
+
+  const _user = new UserClientController();
+
+  const { data, isLoading, isFetching } = useQuery({ // isLoading is used to prevent flashing the "free" plan badge before we load the user's actual subscription from the database
+    queryKey: ["subscription", user?.id],
+    queryFn: async () => {
+      return await _user.getUserSubscription();
+    },
+    enabled: Boolean(user?.id),
+  })
+
+  // useEffect(() => )
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +101,37 @@ export default function SettingsPage() {
     router.push("/");
   }
 
+  async function handleCancelSubscription() {
+    if (!user?.id) return;
+    if (!subscription?.stripe_subscription_id) {
+      addToast("No active subscription found", "error");
+      return;
+    }
+
+    setCanceling(true);
+
+    try {
+      const response = await fetch("/api/hono/stripe-cancel-subscription", {
+        method: "POST",
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || (result && result.success === false)) {
+        throw new Error(result?.error || "Failed to cancel subscription");
+      }
+
+      addToast("Cancellation scheduled for end of billing period", "success");
+      setCancelOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["subscription", user?.id] });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to cancel subscription";
+      addToast(message, "error");
+    } finally {
+      setCanceling(false);
+    }
+  }
+
   const planLabel: Record<string, string> = {
     free: "Free",
     starter: "Starter",
@@ -100,6 +145,35 @@ export default function SettingsPage() {
     pro: "text-teal-400 bg-teal-500/10",
     enterprise: "text-purple-400 bg-purple-500/10",
   };
+
+  const subscription = data as {
+    plan?: string;
+    status?: string;
+    current_period_start?: string | null;
+    current_period_end?: string | null;
+    cancel_at_period_end?: boolean | null;
+    stripe_subscription_id?: string | null;
+  } | null;
+
+  const currentPlan = (subscription?.plan || profile?.plan || "free") as string;
+  const subscriptionLoading = isLoading || isFetching;
+  const isPaidPlan = currentPlan !== "free";
+  const isCancellationScheduled = Boolean(subscription?.cancel_at_period_end);
+
+  const formatDate = (value?: string | null) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(date);
+  };
+
+  const billingPeriod = subscription?.current_period_start && subscription?.current_period_end
+    ? `${formatDate(subscription.current_period_start)} - ${formatDate(subscription.current_period_end)}`
+    : "—";
 
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
@@ -155,14 +229,48 @@ export default function SettingsPage() {
                 <CreditCard className="h-4 w-4 text-teal-400" />
                 <h2 className="text-sm font-medium text-white">Plan</h2>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-4">
                 <div>
                   <span
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[profile?.plan || "free"]
-                      }`}
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[currentPlan] || planColors.free}`}
                   >
-                    {planLabel[profile?.plan || "free"]}
+                    {planLabel[currentPlan] || "Free"}
                   </span>
+                  <div className="mt-3 space-y-1 text-sm text-gray-400">
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-500">Billing period:</span>
+                      {subscriptionLoading ? (
+                        <Skeleton className="h-4 w-36" />
+                      ) : (
+                        <span>{billingPeriod}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-500">
+                        {isCancellationScheduled ? "Ends on:" : "Renews on:"}
+                      </span>
+                      {subscriptionLoading ? (
+                        <Skeleton className="h-4 w-24" />
+                      ) : (
+                        <span>{formatDate(subscription?.current_period_end)}</span>
+                      )}
+                    </div>
+                    {isCancellationScheduled && (
+                      <div className="text-xs text-amber-300/80">
+                        Cancellation scheduled at period end.
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={!isPaidPlan || subscriptionLoading || isCancellationScheduled}
+                    onClick={() => setCancelOpen(true)}
+                  >
+                    {isCancellationScheduled ? "Cancellation Scheduled" : "Cancel Plan"}
+                  </Button>
                 </div>
               </div>
             </Card>
@@ -182,6 +290,35 @@ export default function SettingsPage() {
       </div>
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel subscription"
+      >
+        <p className="text-sm text-gray-400">
+          Your plan will remain active until the end of the current billing
+          period. You can keep using all paid features until then.
+        </p>
+        <div className="mt-6 flex items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setCancelOpen(false)}
+            disabled={canceling}
+          >
+            Keep plan
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            loading={canceling}
+            onClick={handleCancelSubscription}
+          >
+            Cancel plan
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

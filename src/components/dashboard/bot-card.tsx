@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { BotConfigForm } from "./bot-config-form";
 import { formatDate, truncate } from "@/utils";
+import { getModelDisplayName } from "@/lib/ai-models";
 import Link from "next/link";
 
 interface BotCardProps {
@@ -43,6 +44,11 @@ export function BotCard({ bot, onAction, actionLoading }: BotCardProps) {
               <p className="mt-0.5 text-sm text-gray-500">
                 {truncate(bot.bot_config?.systemPrompt || "No personality set", 60)}
               </p>
+              {bot.ai_model && (
+                <p className="mt-1 text-xs text-teal-400/90">
+                  AI: {getModelDisplayName(bot.ai_model)}
+                </p>
+              )}
               {bot.telegram_bot_username && (
                 <p className="mt-1 text-xs text-gray-600">
                   @{bot.telegram_bot_username}

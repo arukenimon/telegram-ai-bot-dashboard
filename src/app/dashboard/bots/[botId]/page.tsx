@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToastContainer } from "@/components/ui/toast-container";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatNumber } from "@/utils";
+import { getModelDisplayName } from "@/lib/ai-models";
 import type { PerBotStat } from "@/app/api/analytics/bot-stats/route";
 import {
   ArrowLeft,
@@ -208,6 +209,11 @@ export default function BotDetailPage() {
                 {bot.telegram_bot_username && (
                   <p className="mt-0.5 text-sm text-gray-400">
                     @{bot.telegram_bot_username}
+                  </p>
+                )}
+                {bot.ai_model && (
+                  <p className="mt-0.5 text-sm text-teal-400/90">
+                    AI Model: {getModelDisplayName(bot.ai_model)}
                   </p>
                 )}
                 <p className="mt-1 text-xs text-gray-500">

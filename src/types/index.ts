@@ -9,6 +9,23 @@ export interface Profile {
   updated_at: string;
 }
 
+
+export interface PlanFeature {
+  name: string;
+  included: boolean;
+}
+
+export interface PlanDetails {
+  id: Plan;
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  maxBots: number;
+  features: PlanFeature[];
+  highlighted?: boolean;
+}
+
 export type AllowedUserId = {
   provider: "telegram" | "whatsapp" | "discord";
   label?: string;
@@ -21,6 +38,8 @@ export interface BotConfig {
   maxTokens: number;
   accessMode?: "public" | "private";
   allowedUserIds?: AllowedUserId[];
+  /** OpenClaw-style: provider/model (e.g. google/gemini-2.5-flash) */
+  model?: string;
 }
 
 export interface Bot {
@@ -39,6 +58,8 @@ export interface Bot {
   unique_users: number;
   gateway_url: string | null;
   gateway_token: string | null;
+  /** AI model ref in provider/model format (e.g. google/gemini-2.5-flash) */
+  ai_model: string | null;
   last_health_check: string | null;
   error_message: string | null;
   created_at: string;
@@ -166,9 +187,11 @@ export type BotEvent =
   | "health_check"
   | "restarted";
 
-export type BotAction = "start" | "stop" | "restart" | "delete";
+export type BotAction = "start" | "stop" | "restart" | "delete" | "status";
 
 export type Plan = "free" | "pro" | "enterprise";
+
+
 
 export type MessageType =
   | "text"
@@ -228,6 +251,7 @@ export interface WebhookMessagePayload {
   outputTokens?: number;
   responseTimeMs?: number;
   sessionKey?: string;
+  /** Provider/model used for this message (e.g. google/gemini-2.5-flash) */
   model?: string;
   metadata?: Record<string, unknown>;
 }
