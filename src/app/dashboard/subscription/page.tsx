@@ -75,16 +75,28 @@ export default function SubscriptionPage() {
 
     const { user } = UserAuth();
 
-    const { data: subscription, isLoading, isFetching } = useQuery({ // isLoading is used to prevent flashing the "free" plan badge before we load the user's actual subscription from the database
+    const { data: subscription, isLoading, isFetching, refetch } = useQuery({ // isLoading is used to prevent flashing the "free" plan badge before we load the user's actual subscription from the database
         queryKey: ["subscription", user?.id],
         queryFn: async () => {
             return await _user.getUserSubscription();
-        }
+        },
+        staleTime: 0, // Always refetch to get latest subscription status
+        refetchOnWindowFocus: true, // Refetch when user returns from Stripe
     })
 
     const currentPlan = useMemo(() => {
         return subscription?.plan as Plan || "free";
     }, [subscription])
+
+    // Refetch subscription when returning from Stripe checkout
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('session_id')) {
+            refetch();
+        }
+    }, [refetch]);
+
+    useEffect(() => console.log('currentPlan: ', currentPlan), [currentPlan]);
 
     useEffect(() => console.log('user', user, subscription), [user, subscription]);
 
