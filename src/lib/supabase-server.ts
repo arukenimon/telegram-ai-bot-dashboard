@@ -33,13 +33,21 @@ export async function createServerSupabaseClient() {
 }
 
 /**
- * Creates a Supabase admin client with the secret key.
+ * Creates a Supabase admin client with the secret/service role key.
  * Bypasses RLS — use ONLY in trusted server-side contexts (API routes).
+ * Supports both SUPABASE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY env names.
  */
 export function createAdminClient() {
+  const secretKey =
+    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secretKey) {
+    throw new Error(
+      "Missing SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY for admin client"
+    );
+  }
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!,
+    secretKey,
     { auth: { persistSession: false } }
   );
 }

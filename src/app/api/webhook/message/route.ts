@@ -41,8 +41,17 @@ export async function POST(request: Request) {
     }
 
     const supabase = createAdminClient();
-    const inputTokens = body.inputTokens || 0;
-    const outputTokens = body.outputTokens || 0;
+    const inputTokens = body.inputTokens ?? 0;
+    const outputTokens = body.outputTokens ?? 0;
+
+    // Log when outbound message has no tokens (helps debug token tracking)
+    if (body.direction === "outbound" && inputTokens === 0 && outputTokens === 0) {
+      console.warn(
+        "[webhook/message] Outbound message with 0 tokens — bot host may not be sending usageMetadata",
+        { botId: body.botId, model: body.model }
+      );
+    }
+
     const messageMetadata = {
       ...(body.metadata || {}),
       ...(body.model ? { model: body.model } : {}),

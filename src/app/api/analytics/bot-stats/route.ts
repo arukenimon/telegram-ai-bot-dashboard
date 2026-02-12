@@ -33,10 +33,10 @@ export async function GET() {
   }
 
   try {
-    // Get all user bots
+    // Get all user bots with aggregate columns (primary source for token counts from webhook)
     const { data: bots } = await supabase
       .from("bots")
-      .select("id")
+      .select("id, total_messages, total_input_tokens, total_output_tokens, unique_users")
       .eq("user_id", user.id)
       .not("status", "eq", "deleted");
 
@@ -46,20 +46,24 @@ export async function GET() {
       return NextResponse.json({ success: true, data: {} });
     }
 
-    // Initialize stats map
+    // Initialize stats map — prefer bots table when it has token data (webhook-updated)
     const statsMap: Record<string, PerBotStat> = {};
-    for (const id of botIds) {
-      statsMap[id] = {
-        bot_id: id,
-        messages: 0,
-        uniqueUsers: 0,
-        inputTokens: 0,
-        outputTokens: 0,
-        hasTokenData: false,
+    for (const b of bots || []) {
+      const inTk = b.total_input_tokens ?? 0;
+      const outTk = b.total_output_tokens ?? 0;
+      const hasTokens = inTk > 0 || outTk > 0;
+      statsMap[b.id] = {
+        bot_id: b.id,
+        messages: b.total_messages ?? 0,
+        uniqueUsers: b.unique_users ?? 0,
+        inputTokens: inTk,
+        outputTokens: outTk,
+        hasTokenData: hasTokens,
       };
     }
 
     // ── 1. Message counts + unique users from bot_logs ────────
+    // (unique_users not in bots table; message count can supplement when bots table is empty)
     const { data: msgLogs } = await supabase
       .from("bot_logs")
       .select("bot_id, message, metadata")
@@ -68,11 +72,15 @@ export async function GET() {
 
     if (msgLogs && msgLogs.length > 0) {
       const usersByBot = new Map<string, Set<string>>();
+      const logsCountByBot = new Map<string, number>();
 
       for (const log of msgLogs) {
         const stat = statsMap[log.bot_id];
         if (stat) {
-          stat.messages += 1;
+          logsCountByBot.set(
+            log.bot_id,
+            (logsCountByBot.get(log.bot_id) || 0) + 1
+          );
         }
 
         // Extract unique users from "Handled message from X"
@@ -82,8 +90,8 @@ export async function GET() {
           usersByBot.get(log.bot_id)!.add(match[1].trim());
         }
 
-        // ── 2. Check bot_logs.metadata for token info ─────────
-        if (log.metadata && typeof log.metadata === "object") {
+        // ── 2. Check bot_logs.metadata for token info (fallback when bots table has none) ─────────
+        if (stat && !stat.hasTokenData && log.metadata && typeof log.metadata === "object") {
           const meta = log.metadata as Record<string, unknown>;
           // Common patterns: tokens, token_used, input_tokens, output_tokens, usage.total_tokens
           const inputTk =
@@ -100,28 +108,26 @@ export async function GET() {
             (meta.total_tokens as number) ||
             0;
 
-          if (stat) {
-            if (inputTk > 0 || outputTk > 0) {
-              stat.inputTokens += inputTk;
-              stat.outputTokens += outputTk;
-              stat.hasTokenData = true;
-            } else if (combinedTk > 0) {
-              // Single combined token count — split 40/60
-              stat.inputTokens += Math.round(combinedTk * 0.4);
-              stat.outputTokens += Math.round(combinedTk * 0.6);
-              stat.hasTokenData = true;
-            }
+          if (inputTk > 0 || outputTk > 0) {
+            stat.inputTokens += inputTk;
+            stat.outputTokens += outputTk;
+            stat.hasTokenData = true;
+          } else if (combinedTk > 0) {
+            // Single combined token count — split 40/60
+            stat.inputTokens += Math.round(combinedTk * 0.4);
+            stat.outputTokens += Math.round(combinedTk * 0.6);
+            stat.hasTokenData = true;
+          }
 
-            // Also check nested usage object
-            if (meta.usage && typeof meta.usage === "object") {
-              const usage = meta.usage as Record<string, unknown>;
-              const uInput = (usage.prompt_tokens as number) || (usage.input_tokens as number) || 0;
-              const uOutput = (usage.completion_tokens as number) || (usage.output_tokens as number) || 0;
-              if (uInput > 0 || uOutput > 0) {
-                stat.inputTokens += uInput;
-                stat.outputTokens += uOutput;
-                stat.hasTokenData = true;
-              }
+          // Also check nested usage object
+          if (!stat.hasTokenData && meta.usage && typeof meta.usage === "object") {
+            const usage = meta.usage as Record<string, unknown>;
+            const uInput = (usage.prompt_tokens as number) || (usage.input_tokens as number) || 0;
+            const uOutput = (usage.completion_tokens as number) || (usage.output_tokens as number) || 0;
+            if (uInput > 0 || uOutput > 0) {
+              stat.inputTokens += uInput;
+              stat.outputTokens += uOutput;
+              stat.hasTokenData = true;
             }
           }
         }
@@ -130,6 +136,16 @@ export async function GET() {
       for (const [botId, users] of usersByBot) {
         if (statsMap[botId]) {
           statsMap[botId].uniqueUsers = users.size;
+        }
+      }
+
+      // Use max(bots table, bot_logs count) so we don't miss messages when webhook skips
+      for (const [botId, logsCount] of logsCountByBot) {
+        if (statsMap[botId]) {
+          statsMap[botId].messages = Math.max(
+            statsMap[botId].messages,
+            logsCount
+          );
         }
       }
     }
@@ -242,7 +258,8 @@ export async function GET() {
               statsMap[botId].uniqueUsers,
               cs.users.size
             );
-            if (cs.inTk + cs.outTk > 0) {
+            // Use chat_messages tokens only when bots table has no token data (webhook may not have run)
+            if (!statsMap[botId].hasTokenData && cs.inTk + cs.outTk > 0) {
               statsMap[botId].inputTokens = cs.inTk;
               statsMap[botId].outputTokens = cs.outTk;
               statsMap[botId].hasTokenData = true;
