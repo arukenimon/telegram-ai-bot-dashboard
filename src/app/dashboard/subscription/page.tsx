@@ -105,6 +105,7 @@ export default function SubscriptionPage() {
         setIsModalOpen(true);
     };
 
+
     const handleConfirmUpgrade = useMutation({
         mutationFn: async () => {
             if (!selectedPlan) return;
@@ -175,6 +176,14 @@ export default function SubscriptionPage() {
                         {plans.map((plan) => {
                             const isCurrent = plan.id === currentPlan;
                             const isUpgrade = !isCurrent && plan.maxBots > (plans.find((p) => p.id === currentPlan)?.maxBots || 0);
+
+                            // const { data: _sub } = useQuery({
+                            //     queryKey: ["stripe-subscription", plan.id],
+                            //     queryFn: async () => {
+                            //         const res = await _stripe.stripe.prices.retrieve(plan.id ? PLAN_PRICE_IDS[plan.id as Plan] : "");
+                            //         return res;
+                            //     }
+                            // })
 
                             return (
                                 <Card

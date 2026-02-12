@@ -209,6 +209,23 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
     }
   }
 
+  async function statusBot() {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (session) {
+      await fetch(`/api/bots/${bot.id}/action`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action: "status" }),
+      });
+    }
+  }
+
   return (
     <form onSubmit={handleSave} className="space-y-5">
       <Input
@@ -339,6 +356,17 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
               className="w-full h-10 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] px-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
+
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={statusBot}
+            className="w-full h-10"
+          >
+            STATUS
+          </Button>
 
           {/* Add Button */}
           <div className="col-span-2">
