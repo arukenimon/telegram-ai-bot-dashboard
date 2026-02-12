@@ -17,15 +17,6 @@ export class UserClientController extends SupabaseClientController {
         const user = await this.getUser();
         if (!user) return null;
 
-<<<<<<< Updated upstream
-        const { data: subscription, error } = await supabase
-            .from("subscriptions")
-            .select("*")
-            .eq("user_id", user.id)
-            .single();
-        if (error) {
-            console.error("Error fetching subscription:", error);
-=======
         try {
             const { data: subscription, error } = await supabase
                 .from("subscriptions")
@@ -40,7 +31,6 @@ export class UserClientController extends SupabaseClientController {
             return subscription ?? null;
         }
         catch (err) {
->>>>>>> Stashed changes
             return null;
         }
     }
