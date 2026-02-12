@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-server";
-import { startBot, stopBot, restartBot, deleteBot } from "@/lib/bot-host";
+import { startBot, stopBot, restartBot, deleteBot, statusBot } from "@/lib/bot-host";
 import type { ApiResponse, BotAction } from "@/types";
 import { DEFAULT_MODEL } from "@/lib/ai-models";
 
-const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete"];
+const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete", "status"];
 
 /**
  * POST /api/bots/[botId]/action
@@ -77,6 +77,7 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
+          apiKey: bot.api_key,
           botConfig: {
             ...(bot.bot_config ?? {}),
             model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
@@ -107,6 +108,11 @@ export async function POST(
           .eq("id", bot.id);
         break;
 
+      case "status":
+        // Just return the current status from the database — no PM2 call needed
+        const response = await statusBot(bot.id);
+        console.log(`PM2 status response for bot ${bot.id}:`, response);
+        break;
       case "restart":
         try {
           await restartBot(bot.id);
@@ -121,20 +127,21 @@ export async function POST(
             console.log(
               `Bot ${bot.id} not found in PM2 — falling back to start`,
             );
-            await startBot({
-              botId: bot.id,
-              botName: bot.name,
-              telegramToken: bot.telegram_token,
-              botConfig: {
-                ...(bot.bot_config ?? {}),
-                model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
-                systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
-                temperature: bot.bot_config?.temperature ?? 0.7,
-                maxTokens: bot.bot_config?.maxTokens ?? 8192,
-                accessMode: bot.bot_config?.accessMode ?? "private",
-                allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
-              },
-            });
+              await startBot({
+                botId: bot.id,
+                botName: bot.name,
+                telegramToken: bot.telegram_token,
+                apiKey: bot.api_key,
+                botConfig: {
+                  ...(bot.bot_config ?? {}),
+                  model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+                  systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
+                  temperature: bot.bot_config?.temperature ?? 0.7,
+                  maxTokens: bot.bot_config?.maxTokens ?? 8192,
+                  accessMode: bot.bot_config?.accessMode ?? "private",
+                  allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
+                },
+              });
           } else {
             throw restartError;
           }

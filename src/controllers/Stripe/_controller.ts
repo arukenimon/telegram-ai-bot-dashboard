@@ -1,5 +1,3 @@
-import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase-server";
-import { User } from "@supabase/supabase-js";
 import { UserController } from "../User/_controller";
 import { Stripe } from "stripe";
 import { Plan } from "@/types";
@@ -122,6 +120,7 @@ export class StripeController extends UserController {
                     items: [{ id: itemId, price: stripePriceId }],
                     proration_behavior: "create_prorations",
                     metadata: {
+                        user_id: user.id,
                         plan: plan,
                         price_id: stripePriceId,
                     }
@@ -143,5 +142,33 @@ export class StripeController extends UserController {
         });
 
         return { sessionId: session.id, url: session.url };
+    }
+
+    public async cancelSubscriptionAtPeriodEnd() {
+        const user = await this.getUser();
+        if (!user) throw new Error("Unauthorized");
+
+        const currentSubscription = await this.getUserSubscription();
+        if (!currentSubscription) throw new Error("No active subscription");
+
+        const updated = await this.stripe.subscriptions.update(
+            currentSubscription.stripe_subscription_id,
+            { cancel_at_period_end: true }
+        );
+
+        const supabase = await this.getAdminClient();
+
+        await supabase
+            .from("subscriptions")
+            .update({
+                cancel_at_period_end: updated.cancel_at_period_end,
+                canceled_at: updated.canceled_at ? new Date(updated.canceled_at * 1000) : null,
+                status: updated.status,
+                current_period_start: new Date(updated.items.data[0].current_period_start * 1000),
+                current_period_end: new Date(updated.items.data[0].current_period_end * 1000),
+            })
+            .eq("stripe_subscription_id", updated.id);
+
+        return updated;
     }
 }

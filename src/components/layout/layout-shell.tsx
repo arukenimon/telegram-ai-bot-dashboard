@@ -21,6 +21,7 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  
   return (
     <>
       <Navbar />
