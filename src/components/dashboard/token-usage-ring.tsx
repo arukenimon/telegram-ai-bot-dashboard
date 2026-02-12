@@ -37,12 +37,12 @@ export function TokenUsageRing({
   }
 
   return (
-    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-      <h3 className="mb-4 text-sm font-medium text-white">Token Usage</h3>
+    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 h-full flex flex-col min-h-[240px]">
+      <h3 className="mb-4 text-sm font-medium text-white shrink-0">Token Usage</h3>
 
       {showChart ? (
         /* ── Normal state: donut chart with legend ── */
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 flex-1 min-h-0">
           {/* Donut chart */}
           <div className="relative h-28 w-28 shrink-0">
             <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
@@ -102,7 +102,7 @@ export function TokenUsageRing({
         </div>
       ) : (
         /* ── Empty state: no token data available ── */
-        <div className="flex flex-col items-center justify-center py-4">
+        <div className="flex flex-col items-center justify-center py-4 flex-1 min-h-0">
           <div className="relative h-28 w-28 mb-3">
             <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
               {/* Empty ring */}

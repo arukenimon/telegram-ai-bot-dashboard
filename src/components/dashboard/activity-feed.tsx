@@ -75,8 +75,8 @@ function humanizeEventType(eventType: string): string {
 export function ActivityFeed({ activities, loading }: ActivityFeedProps) {
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-        <h3 className="mb-4 text-sm font-medium text-white">Recent Activity</h3>
+      <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 flex flex-col min-h-[280px] h-full">
+        <h3 className="mb-4 text-sm font-medium text-white shrink-0">Recent Activity</h3>
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-start gap-3">
@@ -93,8 +93,8 @@ export function ActivityFeed({ activities, loading }: ActivityFeedProps) {
   }
 
   return (
-    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-      <h3 className="mb-4 text-sm font-medium text-white">Recent Activity</h3>
+    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 flex flex-col min-h-[280px] h-full">
+      <h3 className="mb-4 text-sm font-medium text-white shrink-0">Recent Activity</h3>
 
       {activities.length === 0 ? (
         <div className="py-8 text-center">
@@ -105,7 +105,7 @@ export function ActivityFeed({ activities, loading }: ActivityFeedProps) {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1 flex-1 min-h-0">
           {activities.map((activity) => {
             const config = getEventDisplay(activity.event);
             const Icon = config.icon;

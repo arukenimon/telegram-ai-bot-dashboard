@@ -52,8 +52,8 @@ export function UsageChart({ data, metric, height = 160 }: UsageChartProps) {
   const totalValue = chartData.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 h-full flex flex-col min-h-[240px]">
+      <div className="mb-4 flex items-center justify-between shrink-0">
         <div>
           <h3 className="text-sm font-medium text-white">{metricLabel} (14d)</h3>
           <p className="mt-0.5 text-xs text-gray-500">
@@ -64,7 +64,7 @@ export function UsageChart({ data, metric, height = 160 }: UsageChartProps) {
 
       {/* Chart */}
       <div
-        className="flex items-end gap-1"
+        className="flex items-end gap-1 shrink-0"
         style={{ height: `${height}px` }}
       >
         {chartData.map((bar, i) => (

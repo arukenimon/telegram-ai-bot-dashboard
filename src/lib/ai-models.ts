@@ -67,6 +67,16 @@ const GEMINI_MODELS: ModelDef[] = [
     tier: "flash-lite",
     description: "Cost-efficient, high throughput",
   },
+  {
+    id: "gemini-2.5-flash-image",
+    name: "Nano Banana (Image Gen)",
+    providerId: "google",
+    providerModel: "google/gemini-2.5-flash-image",
+    inputLimit: 1_048_576,
+    outputLimit: 65_536,
+    tier: "flash",
+    description: "Image generation & editing (Nano Banana)",
+  },
 ];
 
 const PROVIDERS: ProviderDef[] = [

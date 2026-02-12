@@ -10,6 +10,7 @@ import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { TokenUsageRing } from "@/components/dashboard/token-usage-ring";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/utils";
 import {
@@ -17,24 +18,43 @@ import {
   Users,
   Zap,
   Bot as BotIcon,
-  TrendingUp,
-  Clock,
   ArrowRight,
-  Info,
+  Plus,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { UserClientController } from "@/controllers/User/_clientController";
+import { UserAuth } from "@/components/contexts/AuthContextProvider";
 
 /**
  * Dashboard overview page — shows key metrics, charts, and recent activity.
  */
+const SUBSCRIPTION_URL = "/dashboard/subscription";
+
 export default function DashboardOverviewPage() {
   const supabase = createClient();
+  const router = useRouter();
+  const { user } = UserAuth();
+  const userController = new UserClientController();
+
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [trends, setTrends] = useState<UsageTrend[]>([]);
   const [activities, setActivities] = useState<RecentActivity[]>([]);
   const [bots, setBots] = useState<Bot[]>([]);
   const [botStats, setBotStats] = useState<Record<string, PerBotStat>>({});
   const [loading, setLoading] = useState(true);
+  const [freePlanModalOpen, setFreePlanModalOpen] = useState(false);
+
+  const { data: subscription } = useQuery({
+    queryKey: ["subscription", user?.id],
+    queryFn: () => userController.getUserSubscription(),
+    enabled: !!user?.id,
+  });
+
+  const isFreePlan = !subscription || subscription?.plan === "free";
+  const atBotLimit = isFreePlan && bots.length >= 1;
 
   const fetchData = useCallback(async () => {
     const {
@@ -109,11 +129,19 @@ export default function DashboardOverviewPage() {
     <div className="px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Page Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Overview of your bot performance and usage analytics.
-          </p>
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+            <p className="mt-1 text-sm text-gray-500">
+              Overview of your bot performance and usage analytics.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/analytics"
+            className="flex items-center gap-1.5 text-sm text-teal-400 hover:text-teal-300 transition-colors self-start sm:self-center"
+          >
+            View detailed analytics <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         {/* Stats Grid */}
@@ -176,47 +204,52 @@ export default function DashboardOverviewPage() {
           )}
         </div>
 
-        {/* Charts + Token Ring Row */}
-        <div className="mb-6 grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        {/* Charts + Token Ring Row — equal height containers */}
+        <div className="mb-6 grid gap-4 lg:grid-cols-3 lg:items-stretch">
+          <div className="lg:col-span-2 flex flex-col min-h-0">
             {loading ? (
-              <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
+              <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 flex-1 min-h-[240px]">
                 <Skeleton className="h-4 w-32 mb-4" />
                 <Skeleton className="h-40 w-full" />
               </div>
             ) : (
-              <UsageChart data={trends} metric="messages" />
+              <div className="flex-1 min-h-[240px]">
+                <UsageChart data={trends} metric="messages" />
+              </div>
             )}
           </div>
-          <div>
+          <div className="flex flex-col min-h-0">
             {loading ? (
-              <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-                <Skeleton className="h-4 w-24 mb-4" />
-                <Skeleton className="h-28 w-28 mx-auto rounded-full" />
+              <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 flex-1 min-h-[240px] flex items-center justify-center">
+                <Skeleton className="h-28 w-28 rounded-full" />
               </div>
             ) : (
-              <TokenUsageRing
-                inputTokens={stats?.totalInputTokens || 0}
-                outputTokens={stats?.totalOutputTokens || 0}
-                hasData={stats?.hasTokenData ?? false}
-              />
+              <div className="flex-1 min-h-[240px]">
+                <TokenUsageRing
+                  inputTokens={stats?.totalInputTokens || 0}
+                  outputTokens={stats?.totalOutputTokens || 0}
+                  hasData={stats?.hasTokenData ?? false}
+                />
+              </div>
             )}
           </div>
         </div>
 
-        {/* Bots + Activity Row */}
-        <div className="grid gap-4 lg:grid-cols-3">
+        {/* Bots + Activity Row — equal height containers */}
+        <div className="grid gap-4 lg:grid-cols-3 lg:items-stretch">
           {/* Bot Quick List */}
-          <div className="lg:col-span-2">
-            <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
-              <div className="mb-4 flex items-center justify-between">
+          <div className="lg:col-span-2 flex flex-col min-h-0">
+            <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 flex-1 flex flex-col min-h-[280px]">
+              <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 className="text-sm font-medium text-white">Your Bots</h3>
-                <Link
-                  href="/dashboard/bots"
-                  className="flex items-center gap-1 text-xs text-teal-400 hover:text-teal-300 transition-colors"
-                >
-                  View all <ArrowRight className="h-3 w-3" />
-                </Link>
+                {!loading && bots.length > 0 && (
+                  <Link
+                    href="/dashboard/bots"
+                    className="flex items-center gap-1 text-xs text-teal-400 hover:text-teal-300 transition-colors"
+                  >
+                    View all <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
               </div>
 
               {loading ? (
@@ -234,122 +267,119 @@ export default function DashboardOverviewPage() {
                 <div className="py-8 text-center">
                   <BotIcon className="mx-auto h-8 w-8 text-gray-600" />
                   <p className="mt-2 text-sm text-gray-400">No bots yet</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Create your first AI-powered Telegram bot to get started.
+                  </p>
                   <Link href="/dashboard/create">
-                    <Button size="sm" className="mt-3">
+                    <Button size="sm" className="mt-4 flex items-center gap-2 mx-auto">
+                      <Sparkles className="h-4 w-4" />
                       Create Your First Bot
                     </Button>
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {bots.slice(0, 5).map((bot) => (
-                    <Link
-                      key={bot.id}
-                      href={`/dashboard/bots/${bot.id}`}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#252525]"
-                    >
-                      <Badge status={bot.status} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white truncate">
-                          {bot.name}
-                        </p>
-                        {bot.telegram_bot_username && (
-                          <p className="text-xs text-gray-500">
-                            @{bot.telegram_bot_username}
+                <>
+                  <div className="space-y-2">
+                    {bots.slice(0, 5).map((bot) => (
+                      <Link
+                        key={bot.id}
+                        href={`/dashboard/bots/${bot.id}`}
+                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#252525]"
+                      >
+                        <Badge status={bot.status} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-white truncate">
+                            {bot.name}
                           </p>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-400">
-                          {formatNumber(getBotMessages(bot))} msgs
-                        </p>
-                        <p className="text-[10px] text-gray-600">
-                          {formatDate(bot.created_at)}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                          {bot.telegram_bot_username && (
+                            <p className="text-xs text-gray-500">
+                              @{bot.telegram_bot_username}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-gray-400">
+                            {formatNumber(getBotMessages(bot))} msgs
+                          </p>
+                          <p className="text-[10px] text-gray-600">
+                            {formatDate(bot.created_at)}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="mt-5 pt-4 border-t border-[#2a2a2a] flex justify-center">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      className="flex items-center gap-1.5"
+                      onClick={() => {
+                        if (atBotLimit) {
+                          setFreePlanModalOpen(true);
+                        } else {
+                          router.push("/dashboard/create");
+                        }
+                      }}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add New Bot
+                    </Button>
+                  </div>
+                </>
               )}
             </div>
           </div>
 
           {/* Activity Feed */}
-          <ActivityFeed activities={activities} loading={loading} />
+          <div className="flex flex-col min-h-0">
+            <ActivityFeed activities={activities} loading={loading} />
+          </div>
         </div>
 
-        {/* Quick Stats Row */}
-        {!loading && stats && (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {/* Avg Response Time */}
-            <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5 transition-colors hover:border-[#333]">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-                      Avg Response
-                    </p>
-                    <div className="group relative">
-                      <Info className="h-3 w-3 text-gray-600 cursor-help" />
-                      <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 rounded-lg bg-[#333] p-2 text-[10px] text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 z-10">
-                        Average time your bot takes to reply to a message.
-                        Requires webhook integration to track.
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-2xl font-bold text-white">
-                    {stats.avgResponseTime > 0
-                      ? `${(stats.avgResponseTime / 1000).toFixed(1)}s`
-                      : "N/A"}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {stats.avgResponseTime > 0
-                      ? "avg per message"
-                      : "Not tracked yet"}
-                  </p>
-                </div>
-                <div className="rounded-lg p-2.5 bg-green-500/10">
-                  <Clock className="h-5 w-5 text-green-400" />
-                </div>
+        {/* Free Plan Limit Modal */}
+        <Modal
+          open={freePlanModalOpen}
+          onClose={() => setFreePlanModalOpen(false)}
+          title="Upgrade to Add More Bots"
+        >
+          <div className="space-y-5">
+            <div className="flex items-start gap-4 rounded-lg bg-[#252525]/50 p-4 border border-[#2a2a2a]">
+              <div className="rounded-full p-2.5 bg-amber-500/10 shrink-0">
+                <Sparkles className="h-5 w-5 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-300 leading-relaxed">
+                  You&apos;re currently on the <span className="font-medium text-white">Free plan</span>.
+                  Free accounts are limited to <span className="font-medium text-white">1 bot</span>.
+                </p>
+                <p className="mt-2 text-sm text-gray-400">
+                  Subscribe to Pro or Enterprise to create more bots and unlock advanced features.
+                </p>
               </div>
             </div>
 
-            <StatCard
-              title="Input Tokens"
-              value={
-                stats.hasTokenData
-                  ? formatNumber(stats.totalInputTokens)
-                  : "N/A"
-              }
-              subtitle={
-                stats.hasTokenData ? "prompt tokens" : "Not tracked yet"
-              }
-              icon={TrendingUp}
-              color="teal"
-              tooltip="Tokens sent TO the AI model (your bot's system prompt + the user's message). Higher input tokens mean longer conversations or more context."
-            />
-            <StatCard
-              title="Output Tokens"
-              value={
-                stats.hasTokenData
-                  ? formatNumber(stats.totalOutputTokens)
-                  : "N/A"
-              }
-              subtitle={
-                stats.hasTokenData ? "completion tokens" : "Not tracked yet"
-              }
-              icon={TrendingUp}
-              color="purple"
-              tooltip="Tokens generated BY the AI model (the bot's reply). Higher output tokens mean longer, more detailed responses from your bot."
-            />
-            <StatCard
-              title="Running Bots"
-              value={`${stats.runningBots}/${stats.totalBots}`}
-              icon={BotIcon}
-              color="green"
-            />
+            <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={() => setFreePlanModalOpen(false)}
+                className="sm:order-2"
+              >
+                Cancel
+              </Button>
+              <Link href={SUBSCRIPTION_URL} className="sm:order-1">
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="w-full sm:w-auto"
+                  onClick={() => setFreePlanModalOpen(false)}
+                >
+                  View Plans & Subscribe
+                </Button>
+              </Link>
+            </div>
           </div>
-        )}
+        </Modal>
       </div>
     </div>
   );
