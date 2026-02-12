@@ -17,15 +17,21 @@ export class UserClientController extends SupabaseClientController {
         const user = await this.getUser();
         if (!user) return null;
 
-        const { data: subscription, error } = await supabase
-            .from("subscriptions")
-            .select("*")
-            .eq("user_id", user.id)
-            .single();
-        if (error) {
-            console.error("Error fetching subscription:", error);
+        try {
+            const { data: subscription, error } = await supabase
+                .from("subscriptions")
+                .select("*")
+                .eq("user_id", user.id)
+                .in("status", ["active", "paid"])
+                .maybeSingle();
+            if (error) {
+                console.error("Error fetching subscription:", error);
+                return null;
+            }
+            return subscription ?? null;
+        }
+        catch (err) {
             return null;
         }
-        return subscription;
     }
 }
