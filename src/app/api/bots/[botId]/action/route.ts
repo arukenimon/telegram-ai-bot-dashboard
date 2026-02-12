@@ -76,6 +76,7 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
+          apiKey: bot.api_key,
           botConfig: bot.bot_config ?? {
             systemPrompt: "You are a helpful AI assistant.",
             temperature: 0.7,
@@ -122,6 +123,7 @@ export async function POST(
               botId: bot.id,
               botName: bot.name,
               telegramToken: bot.telegram_token,
+              apiKey: bot.api_key,
               botConfig: bot.bot_config ?? {
                 systemPrompt: "You are a helpful AI assistant.",
                 temperature: 0.7,

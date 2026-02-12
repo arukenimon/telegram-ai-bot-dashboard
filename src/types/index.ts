@@ -228,6 +228,7 @@ export interface WebhookMessagePayload {
   outputTokens?: number;
   responseTimeMs?: number;
   sessionKey?: string;
+  model?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -238,6 +239,7 @@ export interface BotHostStartParams {
   botName: string;
   telegramToken: string;
   botConfig?: Record<string, unknown>;
+  apiKey?: string | null;
 }
 
 export interface BotHostStatusResponse {

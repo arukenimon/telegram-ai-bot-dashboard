@@ -79,6 +79,7 @@ export async function startBot(params: BotHostStartParams) {
     botName: params.botName,
     telegramToken: params.telegramToken,
     botConfig: params.botConfig ?? {},
+    apiKey: params.apiKey ?? null,
   });
 }
 
