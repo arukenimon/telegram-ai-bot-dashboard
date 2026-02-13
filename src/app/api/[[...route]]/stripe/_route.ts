@@ -200,6 +200,27 @@ const handleCustomerSubscriptionUpdated = async (subscription: Stripe.Subscripti
 }
 
 export async function registerStripeRoutes(app: IHonoApp) {
+    // Fetch Stripe prices (server-side only — secret key must not run in browser)
+    app.get('/api/hono/stripe-prices', async (c) => {
+        try {
+            const proPriceId = PLAN_PRICE_IDS.pro;
+            const enterprisePriceId = PLAN_PRICE_IDS.enterprise;
+            const prices: Record<string, { unit_amount_decimal: string } | null> = {};
+            if (proPriceId) {
+                const pro = await _stripe.stripe.prices.retrieve(proPriceId);
+                prices.pro = { unit_amount_decimal: pro.unit_amount_decimal ?? "0" };
+            } else prices.pro = null;
+            if (enterprisePriceId) {
+                const ent = await _stripe.stripe.prices.retrieve(enterprisePriceId);
+                prices.enterprise = { unit_amount_decimal: ent.unit_amount_decimal ?? "0" };
+            } else prices.enterprise = null;
+            return c.json({ success: true, prices });
+        } catch (err) {
+            console.error('[stripe-prices]', err);
+            return c.json({ success: false, error: 'Failed to fetch prices' }, 500);
+        }
+    });
+
     app.post('/api/hono/stripe-webhook', async (c) => {
         const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
 

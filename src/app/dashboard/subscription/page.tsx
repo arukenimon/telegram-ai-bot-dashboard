@@ -10,8 +10,6 @@ import { createClient } from "@/lib/supabase-browser";
 import { UserAuth } from "@/components/contexts/AuthContextProvider";
 import { Plan, PlanDetails } from "@/types";
 import { UserClientController } from "@/controllers/User/_clientController";
-import { PLAN_PRICE_IDS } from "@/constants/Stripe/_constants";
-import { StripeClientController } from "@/controllers/Stripe/_clientController";
 
 
 
@@ -72,7 +70,6 @@ export default function SubscriptionPage() {
     const [selectedPlan, setSelectedPlan] = useState<PlanDetails | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const _user = new UserClientController();
-    const _stripe = new StripeClientController();
     const supabase = createClient();
 
     const { user } = UserAuth();
@@ -179,14 +176,16 @@ export default function SubscriptionPage() {
                             const isCurrent = plan.id === currentPlan;
                             const isUpgrade = !isCurrent && plan.maxBots > (plans.find((p) => p.id === currentPlan)?.maxBots || 0);
 
-                            const { data: _sub } = useQuery({
-                                queryKey: ["stripe-subscription", plan],
+                            const { data: pricesData } = useQuery({
+                                queryKey: ["stripe-prices"],
                                 queryFn: async () => {
-                                    if (plan.id === "free") return null; // Free plan doesn't have a Stripe price
-                                    const res = await _stripe.stripe.prices.retrieve(plan.id ? PLAN_PRICE_IDS[plan.id as Plan] : "");
-                                    return res;
+                                    const res = await fetch("/api/hono/stripe-prices");
+                                    const data = await res.json();
+                                    if (!data.success) throw new Error(data.error || "Failed to fetch prices");
+                                    return data.prices as Record<string, { unit_amount_decimal: string } | null>;
                                 }
-                            })
+                            });
+                            const _sub = plan.id && plan.id !== "free" ? pricesData?.[plan.id] : null;
 
                             return (
                                 <Card

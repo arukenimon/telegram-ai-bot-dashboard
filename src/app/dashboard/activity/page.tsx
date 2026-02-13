@@ -410,7 +410,13 @@ export default function ActivityPage() {
     if (tab === "logs") logsScrolledToBottomRef.current = false;
   }, [tab, selectedBotId]);
   useEffect(() => {
-    if (tab !== "logs" || loading || activities.length === 0 || logsScrolledToBottomRef.current) return;
+    if (
+      tab !== "logs" ||
+      loading ||
+      activities.length === 0 ||
+      logsScrolledToBottomRef.current
+    )
+      return;
     const container = logsScrollRef.current;
     if (container) {
       // Double rAF ensures DOM is painted before scrolling
@@ -442,12 +448,12 @@ export default function ActivityPage() {
   }, [page, totalPages]);
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <div className="px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <div className="mx-auto max-w-6xl min-w-0">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Activity</h1>
-          <p className="mt-1 text-sm text-gray-500">
+        <div className="mb-4 sm:mb-6">
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Activity</h1>
+          <p className="mt-1 text-xs sm:text-sm text-gray-500">
             {tab === "logs"
               ? "All bot logs (PM2-style)—message receipts, errors, image gen issues, webhook problems. Filter by bot to debug specific bots."
               : "Recent events across all your bots."}
@@ -455,19 +461,19 @@ export default function ActivityPage() {
         </div>
 
         {/* Tabs */}
-        <div className="mb-6 flex gap-1 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] p-1 w-fit">
+        <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row gap-1 rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] p-1 w-full sm:w-fit">
           <button
             onClick={() => {
               setTab("all");
               setPage(1);
             }}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-md px-4 py-2.5 sm:py-2 text-sm font-medium transition-colors flex items-center justify-center sm:justify-start ${
               tab === "all"
                 ? "bg-[#252525] text-white"
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            <Activity className="mr-2 inline-block h-4 w-4" />
+            <Activity className="mr-2 shrink-0 h-4 w-4" />
             All Activity
           </button>
           <button
@@ -475,19 +481,19 @@ export default function ActivityPage() {
               setTab("logs");
               setPage(1);
             }}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-md px-4 py-2.5 sm:py-2 text-sm font-medium transition-colors flex items-center justify-center sm:justify-start ${
               tab === "logs"
                 ? "bg-[#252525] text-white"
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            <FileText className="mr-2 inline-block h-4 w-4" />
+            <FileText className="mr-2 shrink-0 h-4 w-4" />
             Bot Logs
           </button>
         </div>
 
         {/* Filters */}
-        <div className="mb-6 rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
+        <div className="mb-4 sm:mb-6 rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <Filter className="h-4 w-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-400">Filters</span>
@@ -571,12 +577,12 @@ export default function ActivityPage() {
 
         {/* Content */}
         {loading && tab === "logs" ? (
-          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-sm">
-            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2">
+          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-xs sm:text-sm">
+            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-3 sm:px-4 py-2">
               <span className="text-green-500">●</span>
               <span className="text-gray-500 text-xs ml-2">Loading logs…</span>
             </div>
-            <div className="min-h-[280px] max-h-[calc(100vh-280px)] p-4 space-y-2">
+            <div className="min-h-[200px] sm:min-h-[280px] max-h-[calc(100vh-320px)] sm:max-h-[calc(100vh-280px)] p-3 sm:p-4 space-y-2">
               {[...Array(15)].map((_, i) => (
                 <Skeleton key={i} className="h-5 w-full" />
               ))}
@@ -598,7 +604,7 @@ export default function ActivityPage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center rounded-xl border border-[#2a2a2a] bg-[#1e1e1e]">
+          <div className="py-12 sm:py-20 text-center rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] px-4">
             {tab === "logs" ? (
               <FileText className="mx-auto h-12 w-12 text-gray-600" />
             ) : (
@@ -617,11 +623,11 @@ export default function ActivityPage() {
           </div>
         ) : tab === "logs" ? (
           /* Bot Logs: CLI-style terminal — oldest at top, newest at bottom, scroll up to load more */
-          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-sm flex flex-col">
-            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="text-green-500">●</span>
-                <span className="text-gray-500 text-xs">
+          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-xs sm:text-sm flex flex-col min-w-0">
+            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-green-500 shrink-0">●</span>
+                <span className="text-gray-500 text-xs truncate">
                   {selectedBotId
                     ? `pm2 logs ${bots.find((b) => b.id === selectedBotId)?.name || "bot"} —`
                     : "pm2 logs —"}{" "}
@@ -656,32 +662,41 @@ export default function ActivityPage() {
                     setCopyConfirm(null);
                   }, 2500);
                 }}
-                className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-gray-400 hover:bg-[#252525] hover:text-white transition-colors"
+                className="flex items-center gap-1.5 rounded px-2 py-1.5 sm:py-1 text-xs text-gray-400 hover:bg-[#252525] hover:text-white transition-colors shrink-0 self-start sm:self-auto"
                 title="Copy current logs visible in window (snapshot)"
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="h-3.5 w-3.5 shrink-0" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5 shrink-0" />
                 )}
-                {copyConfirm || (copied ? "Copied" : "Copy current logs")}
+                <span className="hidden sm:inline">
+                  {copyConfirm || (copied ? "Copied" : "Copy current logs")}
+                </span>
+                <span className="sm:hidden">
+                  {copyConfirm || (copied ? "Copied" : "Copy")}
+                </span>
               </button>
             </div>
             <div
               ref={logsScrollRef}
-              className="overflow-x-auto overflow-y-auto min-h-[280px] max-h-[calc(100vh-280px)] p-4 flex flex-col"
+              className="overflow-x-auto overflow-y-auto min-h-[200px] sm:min-h-[280px] max-h-[calc(100vh-320px)] sm:max-h-[calc(100vh-280px)] p-3 sm:p-4 flex flex-col"
               style={{ flexDirection: "column" }}
             >
               {/* Sentinel at top: when visible, load older logs */}
               {logsHasMore && (
                 <div
                   ref={logsSentinelRef}
-                  className="h-1 shrink-0 flex items-center justify-center py-3"
+                  className="h-1 shrink-0 flex items-center justify-center py-2 sm:py-3"
                 >
                   {logsLoadingMore ? (
-                    <span className="text-gray-500 text-xs">Loading older logs…</span>
+                    <span className="text-gray-500 text-xs">
+                      Loading older logs…
+                    </span>
                   ) : (
-                    <span className="text-gray-600 text-xs">↑ Scroll up for more</span>
+                    <span className="text-gray-600 text-xs">
+                      ↑ Scroll up for more
+                    </span>
                   )}
                 </div>
               )}
@@ -704,22 +719,21 @@ export default function ActivityPage() {
                   <div key={rowKey} className="leading-relaxed">
                     <button
                       onClick={() =>
-                        hasMetadata &&
-                        setExpandedId(isExpanded ? null : rowKey)
+                        hasMetadata && setExpandedId(isExpanded ? null : rowKey)
                       }
-                      className={`w-full text-left py-0.5 px-1 rounded hover:bg-[#1a1a1a] ${hasMetadata ? "cursor-pointer" : "cursor-default"}`}
+                      className={`w-full text-left py-1 sm:py-0.5 px-1 rounded hover:bg-[#1a1a1a] ${hasMetadata ? "cursor-pointer" : "cursor-default"} break-words`}
                     >
-                      <span className="text-gray-500 select-none">
+                      <span className="text-gray-500 select-none shrink-0">
                         {dateStr} {timeStr}
                       </span>
-                      <span className="text-gray-600 mx-1">|</span>
-                      <span className="text-amber-400/90">
+                      <span className="text-gray-600 mx-1 shrink-0">|</span>
+                      <span className="text-amber-400/90 shrink-0">
                         [{activity.bot_name}]
                       </span>
-                      <span className={`mx-1 ${config.color}`}>
+                      <span className={`mx-1 ${config.color} shrink-0`}>
                         {activity.event}
                       </span>
-                      <span className="text-gray-400">
+                      <span className="text-gray-400 break-all sm:break-words min-w-0">
                         {activity.message || ""}
                         {hasMetadata && !isExpanded && (
                           <span className="text-gray-600 ml-1">[...]</span>
@@ -727,7 +741,7 @@ export default function ActivityPage() {
                       </span>
                     </button>
                     {hasMetadata && isExpanded && (
-                      <pre className="mt-1 mb-2 ml-4 pl-4 border-l-2 border-[#2a2a2a] text-xs text-gray-500 overflow-x-auto">
+                      <pre className="mt-1 mb-2 ml-2 sm:ml-4 pl-2 sm:pl-4 border-l-2 border-[#2a2a2a] text-[10px] sm:text-xs text-gray-500 overflow-x-auto">
                         {JSON.stringify(activity.metadata, null, 2)}
                       </pre>
                     )}
