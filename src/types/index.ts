@@ -282,6 +282,7 @@ export interface BotHostStartParams {
   telegramToken: string;
   botConfig?: Record<string, unknown>;
   apiKey?: string | null;
+  geminiApiKey?: string | null;
 }
 
 export interface BotHostStatusResponse {
