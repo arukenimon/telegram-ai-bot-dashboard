@@ -8,6 +8,7 @@ import {
   isValidModel,
   DEFAULT_MODEL,
 } from "@/lib/ai-models";
+import { randomBytes } from "crypto";
 
 /**
  * POST /api/bots/create
@@ -197,6 +198,17 @@ export async function POST(
       );
     }
 
+    // Ensure bot api_key exists for webhook auth
+    let botApiKey = bot.api_key;
+    if (!botApiKey) {
+      const newKey = randomBytes(32).toString("hex");
+      await supabase
+        .from("bots")
+        .update({ api_key: newKey, updated_at: new Date().toISOString() })
+        .eq("id", bot.id);
+      botApiKey = newKey;
+    }
+
     // ─── Try to Start Bot on GCP VM ────────────────────
     let botStatus: "running" | "stopped" = "stopped";
 
@@ -206,7 +218,7 @@ export async function POST(
         botName: name.trim(),
         telegramToken: telegramToken.trim(),
         botConfig,
-        apiKey: bot.api_key ?? undefined,
+        apiKey: botApiKey,
       });
 
       // Update status to running
