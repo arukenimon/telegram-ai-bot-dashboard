@@ -78,22 +78,33 @@ async function callBotHost<T>(
 
 // This file also includes the getBotHostStatus and getHostHealth functions, which call the bot host's /bots and /health endpoints to retrieve status information for the dashboard.
 
+function buildStartPayload(params: BotHostStartParams): Record<string, unknown> {
+  const base = {
+    botName: params.botName,
+    telegramToken: params.telegramToken,
+    botConfig: params.botConfig ?? {},
+    apiKey: params.apiKey ?? null,
+    geminiApiKey: params.geminiApiKey ?? null,
+  };
+  if (params.soul ?? params.modelConfig ?? params.features ?? params.skills) {
+    return {
+      ...base,
+      soul: params.soul ?? null,
+      modelConfig: params.modelConfig ?? null,
+      features: params.features ?? null,
+      skills: params.skills ?? null,
+      supabaseUrl: params.supabaseUrl ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? null,
+      supabaseServiceKey: params.supabaseServiceKey ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY ?? null,
+    };
+  }
+  return base;
+}
+
 export async function startBot(params: BotHostStartParams) {
+  const payload = buildStartPayload(params);
   const [localResult, prodResult] = await Promise.allSettled([
-    callBotHost(`/bots/${params.botId}/start`, "POST", {
-      botName: params.botName,
-      telegramToken: params.telegramToken,
-      botConfig: params.botConfig ?? {},
-      apiKey: params.apiKey ?? null,
-      geminiApiKey: params.geminiApiKey ?? null,
-    }, 'http://localhost:4000'),
-    callBotHost(`/bots/${params.botId}/start`, "POST", {
-      botName: params.botName,
-      telegramToken: params.telegramToken,
-      botConfig: params.botConfig ?? {},
-      apiKey: params.apiKey ?? null,
-      geminiApiKey: params.geminiApiKey ?? null,
-    }, 'https://bothost.ketonu.com'),
+    callBotHost(`/bots/${params.botId}/start`, "POST", payload, "http://localhost:4000"),
+    callBotHost(`/bots/${params.botId}/start`, "POST", payload, "https://bothost.ketonu.com"),
   ]);
 
 

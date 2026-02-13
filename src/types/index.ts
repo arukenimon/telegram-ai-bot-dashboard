@@ -276,6 +276,52 @@ export interface WebhookBotConfigResponse {
 
 // ─── Bot Host Types (GCP VM API) ─────────────────────────
 
+export interface BotHostSoul {
+  personality: string;
+  communicationStyle?: {
+    responseLength?: number;
+    tone?: number;
+    technicalDepth?: number;
+    creativity?: number;
+  };
+  responseRules?: string;
+  knowledgeDomains?: string[];
+  boundaries?: string;
+  customInstructions?: string;
+}
+
+export interface BotHostModelConfig {
+  model: string;
+  temperature?: number;
+  maxOutputTokens?: number;
+  topP?: number;
+}
+
+export interface BotHostFeatures {
+  memoryEnabled?: boolean;
+  webSearchEnabled?: boolean;
+  skillsEnabled?: boolean;
+  memoryFlushInterval?: number;
+}
+
+export interface BotHostSkill {
+  name: string;
+  description: string;
+  triggerPatterns: string[];
+  instructions: string;
+}
+
+export interface BotStartPayload {
+  botId: string;
+  telegramToken: string;
+  soul?: BotHostSoul;
+  modelConfig?: BotHostModelConfig;
+  features?: BotHostFeatures;
+  skills?: BotHostSkill[];
+  supabaseUrl?: string;
+  supabaseServiceKey?: string;
+}
+
 export interface BotHostStartParams {
   botId: string;
   botName: string;
@@ -283,6 +329,13 @@ export interface BotHostStartParams {
   botConfig?: Record<string, unknown>;
   apiKey?: string | null;
   geminiApiKey?: string | null;
+  /** Full AI config for enhanced bot-runner */
+  soul?: BotHostSoul;
+  modelConfig?: BotHostModelConfig;
+  features?: BotHostFeatures;
+  skills?: BotHostSkill[];
+  supabaseUrl?: string;
+  supabaseServiceKey?: string;
 }
 
 export interface BotHostStatusResponse {

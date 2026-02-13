@@ -341,6 +341,28 @@ export default function BotDetailPage() {
           />
         </div>
 
+        {/* Memory & Skills Section */}
+        <div className="mb-6 rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
+          <h3 className="mb-4 text-sm font-medium text-white">
+            AI Memory & Skills
+          </h3>
+          <p className="mb-4 text-xs text-gray-400">
+            Your bot remembers conversations and learns from interactions. View and manage memories, or configure skills.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/dashboard/bots/${botId}/memory`}>
+              <Button variant="secondary" size="sm">
+                View Memories
+              </Button>
+            </Link>
+            <Link href={`/dashboard/bots/${botId}/skills`}>
+              <Button variant="secondary" size="sm">
+                Manage Skills
+              </Button>
+            </Link>
+          </div>
+        </div>
+
         {/* Recent Chat Sessions - Table with Pagination */}
         {sessions.length > 0 && (
           <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">

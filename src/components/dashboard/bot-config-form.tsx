@@ -18,6 +18,16 @@ interface BotConfigFormProps {
   onClose: () => void;
 }
 
+const PERSONALITY_TEMPLATES = {
+  professional:
+    "You are a professional AI assistant. Be formal, thorough, and citation-heavy. Structure responses clearly with headings and bullet points. Prioritize accuracy over brevity.",
+  creative:
+    "You are a creative companion. Be playful, use metaphors and analogies, think laterally. Encourage exploration and curiosity. Adapt your tone to match the user's energy.",
+  technical:
+    "You are a technical expert. Focus on code, step-by-step explanations, and trade-offs. Use code blocks liberally. Explain the 'why' behind recommendations.",
+  custom: "",
+};
+
 export function normalizeAllowedUserIds(value: unknown): AllowedUserId[] {
   if (!Array.isArray(value)) return [];
 
@@ -71,6 +81,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
   const supabase = createClient();
   const [botName, setBotName] = useState(bot.name);
   const [personality, setPersonality] = useState(bot.bot_config?.systemPrompt || "");
+  const [personalityTemplate, setPersonalityTemplate] = useState<"professional" | "creative" | "technical" | "custom">("custom");
   const [temperature, setTemperature] = useState(
     typeof bot.bot_config?.temperature === "number"
       ? String(bot.bot_config.temperature)
@@ -159,25 +170,50 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         : 8192;
       const normalizedAllowedUserIds = allowedUserIds;
 
+      const botConfigUpdate = {
+        ...(bot.bot_config ?? {}),
+        systemPrompt: personality.trim(),
+        temperature: safeTemperature,
+        maxTokens: safeMaxTokens,
+        accessMode: normalizedAccessMode,
+        allowedUserIds: normalizedAllowedUserIds,
+        model,
+        memoryEnabled: (bot.bot_config as { memoryEnabled?: boolean })?.memoryEnabled ?? true,
+        webSearchEnabled: (bot.bot_config as { webSearchEnabled?: boolean })?.webSearchEnabled ?? true,
+        skillsEnabled: (bot.bot_config as { skillsEnabled?: boolean })?.skillsEnabled ?? true,
+        memoryFlushInterval: (bot.bot_config as { memoryFlushInterval?: number })?.memoryFlushInterval ?? 15,
+      };
+
       const { error: updateError } = await supabase
         .from("bots")
         .update({
           name: botName.trim(),
           ai_model: model,
-          bot_config: {
-            ...(bot.bot_config ?? {}),
-            systemPrompt: personality.trim(),
-            temperature: safeTemperature,
-            maxTokens: safeMaxTokens,
-            accessMode: normalizedAccessMode,
-            allowedUserIds: normalizedAllowedUserIds,
-            model,
-          },
+          bot_config: botConfigUpdate,
           updated_at: new Date().toISOString(),
         })
         .eq("id", bot.id);
 
       if (updateError) throw updateError;
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session) {
+        await fetch(`/api/bots/${bot.id}/soul`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            personality: personality.trim(),
+            response_rules: "",
+            boundaries: "",
+            custom_instructions: "",
+          }),
+        });
+      }
 
       // If bot is running, restart it to pick up new config
       if (bot.status === "running") {
@@ -235,10 +271,36 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         required
       />
 
+      <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-gray-300">
+          Personality Template
+        </label>
+        <select
+          value={personalityTemplate}
+          onChange={(e) => {
+            const v = e.target.value as "professional" | "creative" | "technical" | "custom";
+            setPersonalityTemplate(v);
+            if (v !== "custom") {
+              const t = PERSONALITY_TEMPLATES[v as keyof typeof PERSONALITY_TEMPLATES];
+              setPersonality(t);
+            }
+          }}
+          className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
+        >
+          <option value="professional">Professional Assistant</option>
+          <option value="creative">Creative Companion</option>
+          <option value="technical">Technical Expert</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+
       <Textarea
         label="Personality Prompt"
         value={personality}
-        onChange={(e) => setPersonality(e.target.value)}
+        onChange={(e) => {
+          setPersonality(e.target.value);
+          setPersonalityTemplate("custom");
+        }}
         rows={4}
         hint={`${personality.length}/2000 characters`}
       />
