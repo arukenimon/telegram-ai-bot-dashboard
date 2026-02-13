@@ -10,6 +10,8 @@ import type {
  */
 
 const BOT_HOST_URL = process.env.BOT_HOST_URL!;
+// BOT_HOST_API_KEY authenticates dashboard -> bot host requests.
+// Per-bot webhook signing key is passed in the payload as botApiKey.
 const BOT_HOST_API_KEY = process.env.BOT_HOST_API_KEY!;
 
 
@@ -84,14 +86,14 @@ export async function startBot(params: BotHostStartParams) {
       botName: params.botName,
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
-      apiKey: params.apiKey ?? null,
+      botApiKey: params.botApiKey ?? null,
       geminiApiKey: params.geminiApiKey ?? null,
     }, 'http://localhost:4000'),
     callBotHost(`/bots/${params.botId}/start`, "POST", {
       botName: params.botName,
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
-      apiKey: params.apiKey ?? null,
+      botApiKey: params.botApiKey ?? null,
       geminiApiKey: params.geminiApiKey ?? null,
     }, 'https://bothost.ketonu.com'),
   ]);
@@ -164,7 +166,7 @@ export async function restartBot(
         botName: params.botName,
         telegramToken: params.telegramToken,
         botConfig: params.botConfig ?? {},
-        apiKey: params.apiKey ?? null,
+        botApiKey: params.botApiKey ?? null,
         geminiApiKey: params.geminiApiKey ?? null,
       }
     : undefined;

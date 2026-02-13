@@ -11,7 +11,7 @@ If your Bot Logs show **Webhook Config Missing** with message "DASHBOARD_WEBHOOK
 **Fix:**
 1. In the dashboard, **Stop** your bot.
 2. **Start** your bot again from the dashboard.
-3. The dashboard sends `apiKey: bot.api_key` to the manager, which passes it as `BOT_API_KEY` to the bot process.
+3. The dashboard sends `botApiKey: bot.api_key` to the manager, which passes it as `BOT_API_KEY` to the bot process.
 4. If the bot was "already running" when you clicked Start, the manager returns early and does not restart — so you must Stop first, then Start.
 
 ## Error: `401 Unauthorized — {"error":"Missing webhook headers"}`
@@ -43,7 +43,7 @@ DASHBOARD_WEBHOOK_URL=https://app.ketonu.com
 When the dashboard starts a bot, it sends the bot's `api_key` to the manager. The manager passes it as `BOT_API_KEY` to the bot process.
 
 - **Check:** The `bots` table must have `api_key` populated (auto-generated on create).
-- **Check:** The dashboard's `startBot` must pass `apiKey: bot.api_key` when calling the manager.
+- **Check:** The dashboard's `startBot` must pass `botApiKey: bot.api_key` when calling the manager.
 
 ### 4. Restart Required After Config Change
 

@@ -88,7 +88,7 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
-          apiKey: botApiKey,
+          botApiKey: botApiKey,
           botConfig: {
             ...(bot.bot_config ?? {}),
             model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
@@ -129,7 +129,7 @@ export async function POST(
           await restartBot(bot.id, {
             botName: bot.name,
             telegramToken: bot.telegram_token,
-            apiKey: botApiKey,
+            botApiKey: botApiKey,
             botConfig: {
               ...(bot.bot_config ?? {}),
               model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
@@ -151,12 +151,12 @@ export async function POST(
             console.log(
               `Bot ${bot.id} not found in PM2 — falling back to start`,
             );
-              await startBot({
-                botId: bot.id,
-                botName: bot.name,
-                telegramToken: bot.telegram_token,
-                apiKey: botApiKey,
-                botConfig: {
+                await startBot({
+                  botId: bot.id,
+                  botName: bot.name,
+                  telegramToken: bot.telegram_token,
+                  botApiKey: botApiKey,
+                  botConfig: {
                   ...(bot.bot_config ?? {}),
                   model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
                   systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
