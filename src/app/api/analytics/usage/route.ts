@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const startDate = new Date();
+    const startDate = new Date(); // today
     startDate.setDate(startDate.getDate() - days);
     const startDateStr = startDate.toISOString();
 

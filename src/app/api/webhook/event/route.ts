@@ -138,6 +138,7 @@ export async function POST(request: Request) {
   const now = Date.now();
 
   if (!timestampHeader || !signatureHeader) {
+    console.log("Missing webhook headers");
     return NextResponse.json({ error: "Missing webhook headers" }, { status: 401 });
   }
 
@@ -147,6 +148,7 @@ export async function POST(request: Request) {
   }
 
   if (Math.abs(now - timestampMs) > TIMESTAMP_TOLERANCE_MS) {
+    console.log("Stale webhook timestamp");
     return NextResponse.json({ error: "Stale timestamp" }, { status: 401 });
   }
 
@@ -195,11 +197,13 @@ export async function POST(request: Request) {
       .single();
 
     if (botError || !botRow?.api_key) {
+      console.log("[webhook/event] Invalid bot ID:", body.botId);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const signature = parseSignatureHeader(signatureHeader);
     if (!signature) {
+      console.log("[webhook/event] Invalid signature header");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -210,6 +214,7 @@ export async function POST(request: Request) {
     );
 
     if (!safeCompareHex(signature, expectedSignature)) {
+      console.log("[webhook/event] Signature mismatch", signature, expectedSignature);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

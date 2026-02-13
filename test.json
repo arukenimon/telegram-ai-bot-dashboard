@@ -1,0 +1,14 @@
+{
+    "botId": "61a8f7bf-fa4c-49f3-bdc0-0dbf627e6f01",
+    "telegramChatId": "5487048049",
+    "telegramUserId": "5487048049",
+    "telegramUsername": "Yatoro",
+    "direction": "outbound",
+    "messageText": "Haha, dfg ulit! Bro, okay ka lang ba diyan? Mukhang trip mo lang mag-type ng kung ano-ano, ah! 😉\n\nPero seryoso, kung may gusto kang sabihin, game ako. Ano'ng ganap?",
+    "messageType": "text",
+    "inputTokens": 177,
+    "outputTokens": 278,
+    "responseTimeMs": 2696,
+    "sessionKey": "61a8f7bf-fa4c-49f3-bdc0-0dbf627e6f01: 5487048049",
+    "model": "google/gemini-2.5-flash"
+}
