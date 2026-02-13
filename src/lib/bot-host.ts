@@ -10,6 +10,8 @@ import type {
  */
 
 const BOT_HOST_URL = process.env.BOT_HOST_URL!;
+// BOT_HOST_API_KEY authenticates dashboard -> bot host requests.
+// Per-bot webhook signing key is passed in the payload as botApiKey.
 const BOT_HOST_API_KEY = process.env.BOT_HOST_API_KEY!;
 
 
@@ -83,7 +85,7 @@ function buildStartPayload(params: BotHostStartParams): Record<string, unknown> 
     botName: params.botName,
     telegramToken: params.telegramToken,
     botConfig: params.botConfig ?? {},
-    apiKey: params.apiKey ?? null,
+    botApiKey: params.botApiKey ?? null,
     geminiApiKey: params.geminiApiKey ?? null,
   };
   if (params.soul ?? params.modelConfig ?? params.features ?? params.skills) {
@@ -175,7 +177,7 @@ export async function restartBot(
         botName: params.botName,
         telegramToken: params.telegramToken,
         botConfig: params.botConfig ?? {},
-        apiKey: params.apiKey ?? null,
+        botApiKey: params.botApiKey ?? null,
         geminiApiKey: params.geminiApiKey ?? null,
       }
     : undefined;
