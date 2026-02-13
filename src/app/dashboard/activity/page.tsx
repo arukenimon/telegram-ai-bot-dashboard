@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 const ROWS_PER_PAGE = 15;
+const LOGS_PAGE_SIZE = 15;
 
 // Aligned with bot_logs.event_type from bot-host + dashboard
 const ACTIVITY_TYPES = [
@@ -74,48 +75,155 @@ function getEventDisplay(eventType: string): {
   const n = eventType.toLowerCase();
   // Error types first (most specific)
   if (n.includes("telegram_polling_error"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Telegram Polling Error" };
-  if (n.includes("telegram_send_error") || n.includes("telegram_send_photo_error"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Telegram Send Error" };
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Telegram Polling Error",
+    };
+  if (
+    n.includes("telegram_send_error") ||
+    n.includes("telegram_send_photo_error")
+  )
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Telegram Send Error",
+    };
   if (n.includes("photo_download_error"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Photo Download Error" };
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Photo Download Error",
+    };
   if (n.includes("webhook_error"))
-    return { icon: AlertTriangle, color: "text-orange-400", bgColor: "bg-orange-500/10", label: "Webhook Error" };
+    return {
+      icon: AlertTriangle,
+      color: "text-orange-400",
+      bgColor: "bg-orange-500/10",
+      label: "Webhook Error",
+    };
   if (n.includes("polling_loop_error"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Polling Loop Error" };
-  if (n.includes("gemini_error") || n.includes("gemini_exception") || n.includes("gemini_image_error"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Gemini Error" };
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Polling Loop Error",
+    };
+  if (
+    n.includes("gemini_error") ||
+    n.includes("gemini_exception") ||
+    n.includes("gemini_image_error")
+  )
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Gemini Error",
+    };
   if (n.includes("gemini_image_no_image"))
-    return { icon: AlertTriangle, color: "text-amber-400", bgColor: "bg-amber-500/10", label: "Image Gen (No Image)" };
+    return {
+      icon: AlertTriangle,
+      color: "text-amber-400",
+      bgColor: "bg-amber-500/10",
+      label: "Image Gen (No Image)",
+    };
   if (n.includes("webhook_config_missing"))
-    return { icon: AlertTriangle, color: "text-orange-400", bgColor: "bg-orange-500/10", label: "Webhook Config Missing" };
+    return {
+      icon: AlertTriangle,
+      color: "text-orange-400",
+      bgColor: "bg-orange-500/10",
+      label: "Webhook Config Missing",
+    };
   if (n.includes("message_received"))
-    return { icon: MessageSquare, color: "text-cyan-400", bgColor: "bg-cyan-500/10", label: "Message Received" };
+    return {
+      icon: MessageSquare,
+      color: "text-cyan-400",
+      bgColor: "bg-cyan-500/10",
+      label: "Message Received",
+    };
   if (n.includes("message") || n.includes("handled") || n.includes("chat"))
-    return { icon: MessageSquare, color: "text-blue-400", bgColor: "bg-blue-500/10", label: "Message" };
-  if (n.includes("bot_online") || (n.includes("online") && !n.includes("gemini")))
-    return { icon: Play, color: "text-green-400", bgColor: "bg-green-500/10", label: "Online" };
+    return {
+      icon: MessageSquare,
+      color: "text-blue-400",
+      bgColor: "bg-blue-500/10",
+      label: "Message",
+    };
+  if (
+    n.includes("bot_online") ||
+    (n.includes("online") && !n.includes("gemini"))
+  )
+    return {
+      icon: Play,
+      color: "text-green-400",
+      bgColor: "bg-green-500/10",
+      label: "Online",
+    };
   if (n.includes("started") || n.includes("start"))
-    return { icon: Play, color: "text-green-400", bgColor: "bg-green-500/10", label: "Started" };
+    return {
+      icon: Play,
+      color: "text-green-400",
+      bgColor: "bg-green-500/10",
+      label: "Started",
+    };
   if (n.includes("stopped") || n.includes("stop"))
-    return { icon: Square, color: "text-amber-400", bgColor: "bg-amber-500/10", label: "Stopped" };
+    return {
+      icon: Square,
+      color: "text-amber-400",
+      bgColor: "bg-amber-500/10",
+      label: "Stopped",
+    };
   if (n.includes("restarted") || n.includes("restart"))
-    return { icon: RefreshCw, color: "text-blue-400", bgColor: "bg-blue-500/10", label: "Restarted" };
+    return {
+      icon: RefreshCw,
+      color: "text-blue-400",
+      bgColor: "bg-blue-500/10",
+      label: "Restarted",
+    };
   if (n.includes("error") || n.includes("fail") || n.includes("crash"))
-    return { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10", label: "Error" };
+    return {
+      icon: AlertTriangle,
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
+      label: "Error",
+    };
   if (n.includes("gemini"))
-    return { icon: Zap, color: "text-amber-400", bgColor: "bg-amber-500/10", label: "Gemini API" };
+    return {
+      icon: Zap,
+      color: "text-amber-400",
+      bgColor: "bg-amber-500/10",
+      label: "Gemini API",
+    };
   if (n.includes("health") || n.includes("ping") || n.includes("check"))
-    return { icon: HeartPulse, color: "text-purple-400", bgColor: "bg-purple-500/10", label: "Health Check" };
+    return {
+      icon: HeartPulse,
+      color: "text-purple-400",
+      bgColor: "bg-purple-500/10",
+      label: "Health Check",
+    };
   if (n.includes("token") || n.includes("usage"))
-    return { icon: Zap, color: "text-amber-400", bgColor: "bg-amber-500/10", label: "Usage" };
+    return {
+      icon: Zap,
+      color: "text-amber-400",
+      bgColor: "bg-amber-500/10",
+      label: "Usage",
+    };
   if (n.includes("config") || n.includes("update") || n.includes("setting"))
-    return { icon: Settings, color: "text-gray-400", bgColor: "bg-gray-500/10", label: "Config" };
+    return {
+      icon: Settings,
+      color: "text-gray-400",
+      bgColor: "bg-gray-500/10",
+      label: "Config",
+    };
   return {
     icon: Bot,
     color: "text-teal-400",
     bgColor: "bg-teal-500/10",
-    label: eventType.replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    label: eventType
+      .replace(/[_-]/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase()),
   };
 }
 
@@ -125,7 +233,11 @@ function matchesTypeFilter(event: string, filter: string): boolean {
   return n.includes(filter.toLowerCase());
 }
 
-function matchesDateFilter(createdAt: string, preset: string, customDate?: string): boolean {
+function matchesDateFilter(
+  createdAt: string,
+  preset: string,
+  customDate?: string,
+): boolean {
   if (!preset) return true;
   const ts = new Date(createdAt).getTime();
   const now = Date.now();
@@ -162,12 +274,23 @@ export default function ActivityPage() {
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyConfirm, setCopyConfirm] = useState<string | null>(null);
+
+  // Bot Logs: CLI-style scroll-to-fetch
+  const [logsLoadingMore, setLogsLoadingMore] = useState(false);
+  const [logsHasMore, setLogsHasMore] = useState(true);
+  const logsScrollRef = React.useRef<HTMLDivElement>(null);
+  const logsSentinelRef = React.useRef<HTMLDivElement>(null);
+  const logsPrevScrollHeightRef = React.useRef<number | null>(null);
+  const logsScrolledToBottomRef = React.useRef(false);
 
   const fetchActivities = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session) return;
 
-    const limit = tab === "logs" ? 500 : 200;
+    const limit = tab === "logs" ? LOGS_PAGE_SIZE : 200;
     const params = new URLSearchParams({ limit: String(limit) });
     if (selectedBotId) params.set("botId", selectedBotId);
 
@@ -177,11 +300,65 @@ export default function ActivityPage() {
 
     if (res.ok) {
       const data = await res.json();
-      if (data.success) setActivities(data.data);
+      if (data.success) {
+        if (tab === "logs") {
+          const incoming = data.data as RecentActivity[];
+          const reversed = [...incoming].reverse();
+          setActivities((prev) => {
+            if (prev.length === 0) return reversed;
+            // Polling: merge new logs at bottom (newer than our newest)
+            const newestTs = prev[prev.length - 1]?.created_at;
+            const newOnes = reversed.filter((a) => a.created_at > newestTs);
+            if (newOnes.length === 0) return prev;
+            return [...prev, ...newOnes];
+          });
+          setLogsHasMore(incoming.length >= limit);
+        } else {
+          setActivities(data.data);
+        }
+      }
       if (data.bots) setBots(data.bots);
     }
     setLoading(false);
   }, [supabase, tab, selectedBotId]);
+
+  const fetchOlderLogs = useCallback(async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session || activities.length === 0) return;
+
+    const oldest = activities[0];
+    if (!oldest?.created_at) return;
+
+    setLogsLoadingMore(true);
+    const params = new URLSearchParams({
+      limit: String(LOGS_PAGE_SIZE),
+      before: oldest.created_at,
+    });
+    if (selectedBotId) params.set("botId", selectedBotId);
+
+    const res = await fetch(`/api/analytics/activity?${params}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        const older = (data.data as RecentActivity[]).reverse();
+        if (older.length < LOGS_PAGE_SIZE) setLogsHasMore(false);
+        // Preserve scroll position when prepending
+        const container = logsScrollRef.current;
+        if (container) logsPrevScrollHeightRef.current = container.scrollHeight;
+        setActivities((prev) => [...older, ...prev]);
+      } else {
+        setLogsHasMore(false);
+      }
+    } else {
+      setLogsHasMore(false);
+    }
+    setLogsLoadingMore(false);
+  }, [supabase, activities, selectedBotId]);
 
   useEffect(() => {
     fetchActivities();
@@ -189,18 +366,75 @@ export default function ActivityPage() {
     return () => clearInterval(interval);
   }, [fetchActivities]);
 
+  // Reset logs when switching to logs tab or changing bot (fresh fetch)
+  useEffect(() => {
+    if (tab === "logs") {
+      setActivities([]);
+      setLoading(true);
+    }
+  }, [tab, selectedBotId]);
+
+  // Load more logs when user scrolls to top (IntersectionObserver)
+  useEffect(() => {
+    if (tab !== "logs" || !logsHasMore || logsLoadingMore) return;
+    const sentinel = logsSentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) fetchOlderLogs();
+      },
+      { root: logsScrollRef.current, rootMargin: "100px", threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [tab, logsHasMore, logsLoadingMore, fetchOlderLogs]);
+
+  // Restore scroll position after prepending older logs
+  useEffect(() => {
+    const prev = logsPrevScrollHeightRef.current;
+    if (prev != null && tab === "logs") {
+      logsPrevScrollHeightRef.current = null;
+      requestAnimationFrame(() => {
+        const container = logsScrollRef.current;
+        if (container) {
+          const added = container.scrollHeight - prev;
+          if (added > 0) container.scrollTop = added;
+        }
+      });
+    }
+  }, [tab, activities]);
+
+  // Scroll to bottom on initial logs load (newest visible, CLI-style) — avoid scroll-to-top
+  useEffect(() => {
+    if (tab === "logs") logsScrolledToBottomRef.current = false;
+  }, [tab, selectedBotId]);
+  useEffect(() => {
+    if (tab !== "logs" || loading || activities.length === 0 || logsScrolledToBottomRef.current) return;
+    const container = logsScrollRef.current;
+    if (container) {
+      // Double rAF ensures DOM is painted before scrolling
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          container.scrollTop = container.scrollHeight;
+          logsScrolledToBottomRef.current = true;
+        });
+      });
+    }
+  }, [tab, loading, activities.length]);
+
   const filtered = useMemo(() => {
-    return activities.filter((a) =>
-      matchesTypeFilter(a.event, typeFilter) &&
-      matchesDateFilter(a.created_at, datePreset, customDate || undefined)
+    return activities.filter(
+      (a) =>
+        matchesTypeFilter(a.event, typeFilter) &&
+        matchesDateFilter(a.created_at, datePreset, customDate || undefined),
     );
   }, [activities, typeFilter, datePreset, customDate]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ROWS_PER_PAGE));
   const paginated = useMemo(
-    () =>
-      filtered.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE),
-    [filtered, page]
+    () => filtered.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE),
+    [filtered, page],
   );
 
   useEffect(() => {
@@ -301,10 +535,10 @@ export default function ActivityPage() {
               <div>
                 <label className="mb-1 block text-xs text-gray-500">Date</label>
                 <input
-                    type="date"
-                    value={customDate}
-                    onChange={(e) => {
-                      setCustomDate(e.target.value);
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => {
+                    setCustomDate(e.target.value);
                     setPage(1);
                   }}
                   className="w-full sm:w-36 rounded-lg border border-[#2a2a2a] bg-[#252525] px-3 py-2 text-sm text-white focus:border-teal-500/50 focus:outline-none focus:ring-1 focus:ring-teal-500/50"
@@ -313,7 +547,9 @@ export default function ActivityPage() {
             )}
             {tab !== "logs" && (
               <div>
-                <label className="mb-1 block text-xs text-gray-500">Activity type</label>
+                <label className="mb-1 block text-xs text-gray-500">
+                  Activity type
+                </label>
                 <select
                   value={typeFilter}
                   onChange={(e) => {
@@ -334,10 +570,25 @@ export default function ActivityPage() {
         </div>
 
         {/* Content */}
-        {loading ? (
+        {loading && tab === "logs" ? (
+          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-sm">
+            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2">
+              <span className="text-green-500">●</span>
+              <span className="text-gray-500 text-xs ml-2">Loading logs…</span>
+            </div>
+            <div className="min-h-[280px] max-h-[calc(100vh-280px)] p-4 space-y-2">
+              {[...Array(15)].map((_, i) => (
+                <Skeleton key={i} className="h-5 w-full" />
+              ))}
+            </div>
+          </div>
+        ) : loading ? (
           <div className="space-y-3">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="flex items-start gap-4 rounded-lg p-4 border border-[#2a2a2a]">
+              <div
+                key={i}
+                className="flex items-start gap-4 rounded-lg p-4 border border-[#2a2a2a]"
+              >
                 <Skeleton className="h-9 w-9 rounded-lg shrink-0" />
                 <div className="flex-1 space-y-1.5">
                   <Skeleton className="h-4 w-48" />
@@ -365,41 +616,82 @@ export default function ActivityPage() {
             </p>
           </div>
         ) : tab === "logs" ? (
-          /* Bot Logs: CLI-style terminal view */
-          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-sm">
-            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2 flex items-center justify-between gap-2">
+          /* Bot Logs: CLI-style terminal — oldest at top, newest at bottom, scroll up to load more */
+          <div className="rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] overflow-hidden font-mono text-sm flex flex-col">
+            <div className="border-b border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <span className="text-green-500">●</span>
                 <span className="text-gray-500 text-xs">
-                  {selectedBotId ? `pm2 logs ${bots.find((b) => b.id === selectedBotId)?.name || "bot"} —` : "pm2 logs —"} {filtered.length} lines
+                  {selectedBotId
+                    ? `pm2 logs ${bots.find((b) => b.id === selectedBotId)?.name || "bot"} —`
+                    : "pm2 logs —"}{" "}
+                  {filtered.length} lines · scroll up for older
                 </span>
               </div>
               <button
                 onClick={async () => {
-                  const lines = paginated.map((a) => {
+                  // Copy only the current window (last 15 logs = newest visible at bottom)
+                  const toCopy = filtered.slice(-LOGS_PAGE_SIZE);
+                  const lines = toCopy.map((a) => {
                     const d = new Date(a.created_at);
                     const dateStr = d.toISOString().slice(0, 10);
-                    const timeStr = d.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-                    const meta = a.metadata && Object.keys(a.metadata).length > 0 ? ` ${JSON.stringify(a.metadata)}` : "";
+                    const timeStr = d.toLocaleTimeString("en-US", {
+                      hour12: false,
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                    });
+                    const meta =
+                      a.metadata && Object.keys(a.metadata).length > 0
+                        ? ` ${JSON.stringify(a.metadata)}`
+                        : "";
                     return `${dateStr} ${timeStr} | [${a.bot_name}] ${a.event} ${a.message || ""}${meta}`;
                   });
                   const text = lines.join("\n");
                   await navigator.clipboard.writeText(text);
                   setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
+                  setCopyConfirm(`Copied ${toCopy.length} logs from window`);
+                  setTimeout(() => {
+                    setCopied(false);
+                    setCopyConfirm(null);
+                  }, 2500);
                 }}
                 className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-gray-400 hover:bg-[#252525] hover:text-white transition-colors"
-                title="Copy logs to clipboard"
+                title="Copy current logs visible in window (snapshot)"
               >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Copied" : "Copy"}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copyConfirm || (copied ? "Copied" : "Copy current logs")}
               </button>
             </div>
-            <div className="overflow-x-auto max-h-[600px] overflow-y-auto p-4">
-              {paginated.map((activity) => {
+            <div
+              ref={logsScrollRef}
+              className="overflow-x-auto overflow-y-auto min-h-[280px] max-h-[calc(100vh-280px)] p-4 flex flex-col"
+              style={{ flexDirection: "column" }}
+            >
+              {/* Sentinel at top: when visible, load older logs */}
+              {logsHasMore && (
+                <div
+                  ref={logsSentinelRef}
+                  className="h-1 shrink-0 flex items-center justify-center py-3"
+                >
+                  {logsLoadingMore ? (
+                    <span className="text-gray-500 text-xs">Loading older logs…</span>
+                  ) : (
+                    <span className="text-gray-600 text-xs">↑ Scroll up for more</span>
+                  )}
+                </div>
+              )}
+              {filtered.map((activity, index) => {
+                const rowKey = `${activity.id}-${activity.created_at}-${index}`;
                 const config = getEventDisplay(activity.event);
-                const hasMetadata = activity.metadata && Object.keys(activity.metadata).length > 0;
-                const isExpanded = expandedId === activity.id;
+                const hasMetadata =
+                  activity.metadata &&
+                  Object.keys(activity.metadata).length > 0;
+                const isExpanded = expandedId === rowKey;
                 const d = new Date(activity.created_at);
                 const dateStr = d.toISOString().slice(0, 10);
                 const timeStr = d.toLocaleTimeString("en-US", {
@@ -409,15 +701,24 @@ export default function ActivityPage() {
                   second: "2-digit",
                 });
                 return (
-                  <div key={activity.id} className="leading-relaxed">
+                  <div key={rowKey} className="leading-relaxed">
                     <button
-                      onClick={() => hasMetadata && setExpandedId(isExpanded ? null : activity.id)}
+                      onClick={() =>
+                        hasMetadata &&
+                        setExpandedId(isExpanded ? null : rowKey)
+                      }
                       className={`w-full text-left py-0.5 px-1 rounded hover:bg-[#1a1a1a] ${hasMetadata ? "cursor-pointer" : "cursor-default"}`}
                     >
-                      <span className="text-gray-500 select-none">{dateStr} {timeStr}</span>
+                      <span className="text-gray-500 select-none">
+                        {dateStr} {timeStr}
+                      </span>
                       <span className="text-gray-600 mx-1">|</span>
-                      <span className="text-amber-400/90">[{activity.bot_name}]</span>
-                      <span className={`mx-1 ${config.color}`}>{activity.event}</span>
+                      <span className="text-amber-400/90">
+                        [{activity.bot_name}]
+                      </span>
+                      <span className={`mx-1 ${config.color}`}>
+                        {activity.event}
+                      </span>
                       <span className="text-gray-400">
                         {activity.message || ""}
                         {hasMetadata && !isExpanded && (
@@ -434,27 +735,6 @@ export default function ActivityPage() {
                 );
               })}
             </div>
-            {totalPages > 1 && (
-              <div className="border-t border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2 flex items-center justify-between text-xs text-gray-500">
-                <span>Page {page} of {totalPages}</span>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page <= 1}
-                    className="disabled:opacity-40 hover:text-white"
-                  >
-                    ← Prev
-                  </button>
-                  <button
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={page >= totalPages}
-                    className="disabled:opacity-40 hover:text-white"
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         ) : (
           <>
@@ -485,24 +765,28 @@ export default function ActivityPage() {
                       return (
                         <tr
                           key={activity.id}
-                            className="hover:bg-[#252525]/50 transition-colors"
-                          >
-                            <td className="py-3 px-4">
-                              <div className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 ${config.bgColor}`}>
-                                <Icon className={`h-3.5 w-3.5 ${config.color}`} />
-                                <span className={config.color}>{config.label}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 font-medium text-white">
-                              {activity.bot_name}
-                            </td>
-                            <td className="py-3 px-4 text-gray-400 max-w-[200px] truncate">
-                              {activity.message || "—"}
-                            </td>
-                            <td className="py-3 px-4 text-right text-xs text-gray-500">
-                              {formatDate(activity.created_at)}
-                            </td>
-                          </tr>
+                          className="hover:bg-[#252525]/50 transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <div
+                              className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 ${config.bgColor}`}
+                            >
+                              <Icon className={`h-3.5 w-3.5 ${config.color}`} />
+                              <span className={config.color}>
+                                {config.label}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-medium text-white">
+                            {activity.bot_name}
+                          </td>
+                          <td className="py-3 px-4 text-gray-400 max-w-[200px] truncate">
+                            {activity.message || "—"}
+                          </td>
+                          <td className="py-3 px-4 text-right text-xs text-gray-500">
+                            {formatDate(activity.created_at)}
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>
@@ -521,12 +805,18 @@ export default function ActivityPage() {
                     className="rounded-lg border border-[#2a2a2a] bg-[#1e1e1e] p-4"
                   >
                     <div className="flex items-start gap-3">
-                      <div className={`rounded-lg p-2.5 shrink-0 ${config.bgColor}`}>
+                      <div
+                        className={`rounded-lg p-2.5 shrink-0 ${config.bgColor}`}
+                      >
                         <Icon className={`h-4 w-4 ${config.color}`} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-white">{activity.bot_name}</p>
-                        <p className={`text-sm ${config.color}`}>{config.label}</p>
+                        <p className="font-medium text-white">
+                          {activity.bot_name}
+                        </p>
+                        <p className={`text-sm ${config.color}`}>
+                          {config.label}
+                        </p>
                         {activity.message && (
                           <p className="mt-1 text-sm text-gray-400 truncate">
                             {activity.message}
