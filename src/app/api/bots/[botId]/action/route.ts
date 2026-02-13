@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase-server";
 import { startBot, stopBot, restartBot, deleteBot, statusBot } from "@/lib/bot-host";
 import type { ApiResponse, BotAction } from "@/types";
 import { DEFAULT_MODEL } from "@/lib/ai-models";
+import { randomBytes } from "crypto";
 
 const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete", "status"];
 
@@ -55,6 +56,16 @@ export async function POST(
     );
   }
 
+  let botApiKey = bot.api_key;
+  if (!botApiKey) {
+    const newKey = randomBytes(32).toString("hex");
+    await supabase
+      .from("bots")
+      .update({ api_key: newKey, updated_at: new Date().toISOString() })
+      .eq("id", bot.id);
+    botApiKey = newKey;
+  }
+
   // ─── Parse & Validate Action ────────────────────────
   const body = await request.json();
   const { action } = body as { action?: string };
@@ -77,7 +88,7 @@ export async function POST(
           botId: bot.id,
           botName: bot.name,
           telegramToken: bot.telegram_token,
-          apiKey: bot.api_key,
+          apiKey: botApiKey,
           botConfig: {
             ...(bot.bot_config ?? {}),
             model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
@@ -115,7 +126,20 @@ export async function POST(
         break;
       case "restart":
         try {
-          await restartBot(bot.id);
+          await restartBot(bot.id, {
+            botName: bot.name,
+            telegramToken: bot.telegram_token,
+            apiKey: botApiKey,
+            botConfig: {
+              ...(bot.bot_config ?? {}),
+              model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+              systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
+              temperature: bot.bot_config?.temperature ?? 0.7,
+              maxTokens: bot.bot_config?.maxTokens ?? 8192,
+              accessMode: bot.bot_config?.accessMode ?? "private",
+              allowedUserIds: bot.bot_config?.allowedUserIds ?? [],
+            },
+          });
         } catch (restartError: unknown) {
           const msg =
             restartError instanceof Error ? restartError.message : "";
@@ -131,7 +155,7 @@ export async function POST(
                 botId: bot.id,
                 botName: bot.name,
                 telegramToken: bot.telegram_token,
-                apiKey: bot.api_key,
+                apiKey: botApiKey,
                 botConfig: {
                   ...(bot.bot_config ?? {}),
                   model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,

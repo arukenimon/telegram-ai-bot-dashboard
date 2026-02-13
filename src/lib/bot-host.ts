@@ -85,12 +85,14 @@ export async function startBot(params: BotHostStartParams) {
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
       apiKey: params.apiKey ?? null,
+      geminiApiKey: params.geminiApiKey ?? null,
     }, 'http://localhost:4000'),
     callBotHost(`/bots/${params.botId}/start`, "POST", {
       botName: params.botName,
       telegramToken: params.telegramToken,
       botConfig: params.botConfig ?? {},
       apiKey: params.apiKey ?? null,
+      geminiApiKey: params.geminiApiKey ?? null,
     }, 'https://bothost.ketonu.com'),
   ]);
 
@@ -142,7 +144,10 @@ export async function stopBot(botId: string) {
   }
 }
 
-export async function restartBot(botId: string) {
+export async function restartBot(
+  botId: string,
+  params?: Omit<BotHostStartParams, "botId">
+) {
 
   // const [local, production] = await Promise.all([
   //   callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'http://localhost:4000'),
@@ -154,9 +159,19 @@ export async function restartBot(botId: string) {
   // } else {
   //   return local;
   // }
+  const body = params
+    ? {
+        botName: params.botName,
+        telegramToken: params.telegramToken,
+        botConfig: params.botConfig ?? {},
+        apiKey: params.apiKey ?? null,
+        geminiApiKey: params.geminiApiKey ?? null,
+      }
+    : undefined;
+
   const [localResult, prodResult] = await Promise.allSettled([
-    callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'http://localhost:4000'),
-    callBotHost(`/bots/${botId}/restart`, "POST", undefined, 'https://bothost.ketonu.com'),
+    callBotHost(`/bots/${botId}/restart`, "POST", body, 'http://localhost:4000'),
+    callBotHost(`/bots/${botId}/restart`, "POST", body, 'https://bothost.ketonu.com'),
   ]);
 
   // Handle potential failures gracefully
