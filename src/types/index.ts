@@ -256,6 +256,23 @@ export interface WebhookMessagePayload {
   metadata?: Record<string, unknown>;
 }
 
+export interface WebhookBotEventPayload {
+  botId: string;
+  eventType: string;
+  message?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface WebhookBotConfigRequest {
+  botId: string;
+}
+
+export interface WebhookBotConfigResponse {
+  success: boolean;
+  botConfig?: BotConfig | null;
+  error?: string;
+}
+
 // ─── Bot Host Types (GCP VM API) ─────────────────────────
 
 export interface BotHostStartParams {
