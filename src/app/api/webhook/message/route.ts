@@ -275,7 +275,7 @@ export async function POST(request: Request) {
   console.log("[webhook/message] Method:", request.method);
   console.log("[webhook/message] URL:", request.url);
   console.log("[webhook/message] Headers:", Object.fromEntries(request.headers.entries()));
-  
+
   let timestampHeader = request.headers.get("x-webhook-timestamp");
   let signatureHeader = request.headers.get("x-webhook-signature");
 
@@ -300,7 +300,7 @@ export async function POST(request: Request) {
   }
 
   console.log("[webhook/message] ✓ Headers present - timestamp:", timestampHeader);
-  
+
   const timestampMs = Number(timestampHeader);
   if (!Number.isFinite(timestampMs)) {
     console.log("[webhook/message] ❌ Invalid timestamp:", timestampHeader);
@@ -350,7 +350,7 @@ export async function POST(request: Request) {
     }
 
     console.log("[webhook/message] Parsed body:", parsedBody);
-    
+
     const validation = validateWebhookPayload(parsedBody);
     if (!validation.ok) {
       console.log("[webhook/message] ❌ Validation failed:", validation.error);
@@ -359,7 +359,7 @@ export async function POST(request: Request) {
 
     const body = validation.value;
     console.log("[webhook/message] ✓ Validated payload for botId:", body.botId);
-    
+
     const supabase = createAdminClient();
     const { data: botRow, error: botError } = await supabase
       .from("bots")
@@ -394,7 +394,7 @@ export async function POST(request: Request) {
     }
 
     console.log("[webhook/message] ✓ Signature verified");
-    
+
     if (
       checkRateLimit(rateLimitByBot, body.botId, RATE_LIMIT_MAX_PER_BOT, now)
     ) {
@@ -406,7 +406,7 @@ export async function POST(request: Request) {
     }
 
     console.log("[webhook/message] ✓ Processing message - direction:", body.direction, "type:", body.messageType);
-    
+
     const inputTokens = body.inputTokens ?? 0;
     const outputTokens = body.outputTokens ?? 0;
 
