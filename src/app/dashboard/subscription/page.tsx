@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase-browser";
 import { UserAuth } from "@/components/contexts/AuthContextProvider";
 import { Plan, PlanDetails } from "@/types";
 import { UserClientController } from "@/controllers/User/_clientController";
+import { PLAN_PRICE_IDS } from "@/constants/Stripe/_constants";
+import { StripeClientController } from "@/controllers/Stripe/_clientController";
 
 
 
@@ -26,8 +28,8 @@ const plans: PlanDetails[] = [
             { name: "1 bot", included: true },
             { name: "Basic analytics", included: true },
             { name: "Community support", included: true },
-            { name: "Public access mode", included: true },
-            { name: "Private access mode", included: false },
+            { name: "Private/Public access mode", included: true },
+            // { name: "Private access mode", included: false },
             { name: "Priority support", included: false },
         ],
     },
@@ -42,7 +44,7 @@ const plans: PlanDetails[] = [
         features: [
             { name: "Up to 10 bots", included: true },
             { name: "Advanced analytics", included: true },
-            { name: "Private access mode", included: true },
+            { name: "Private/Public access mode", included: true },
             { name: "Email support", included: true },
             { name: "Custom bot configurations", included: true },
             { name: "Priority support", included: false },
@@ -58,7 +60,7 @@ const plans: PlanDetails[] = [
         features: [
             { name: "Up to 50 bots", included: true },
             { name: "Advanced analytics", included: true },
-            { name: "Private access mode", included: true },
+            { name: "Private/Public access mode", included: true },
             { name: "Priority support", included: true },
             { name: "Custom integrations", included: true },
             { name: "Dedicated account manager", included: true }, // This is a premium feature that provides enterprise customers with a dedicated point of contact for personalized support, strategic guidance, and assistance with onboarding, ensuring they get the most out of their OpenClaw experience.
@@ -70,7 +72,7 @@ export default function SubscriptionPage() {
     const [selectedPlan, setSelectedPlan] = useState<PlanDetails | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const _user = new UserClientController();
-
+    const _stripe = new StripeClientController();
     const supabase = createClient();
 
     const { user } = UserAuth();
@@ -177,13 +179,14 @@ export default function SubscriptionPage() {
                             const isCurrent = plan.id === currentPlan;
                             const isUpgrade = !isCurrent && plan.maxBots > (plans.find((p) => p.id === currentPlan)?.maxBots || 0);
 
-                            // const { data: _sub } = useQuery({
-                            //     queryKey: ["stripe-subscription", plan.id],
-                            //     queryFn: async () => {
-                            //         const res = await _stripe.stripe.prices.retrieve(plan.id ? PLAN_PRICE_IDS[plan.id as Plan] : "");
-                            //         return res;
-                            //     }
-                            // })
+                            const { data: _sub } = useQuery({
+                                queryKey: ["stripe-subscription", plan],
+                                queryFn: async () => {
+                                    if (plan.id === "free") return null; // Free plan doesn't have a Stripe price
+                                    const res = await _stripe.stripe.prices.retrieve(plan.id ? PLAN_PRICE_IDS[plan.id as Plan] : "");
+                                    return res;
+                                }
+                            })
 
                             return (
                                 <Card
@@ -211,7 +214,7 @@ export default function SubscriptionPage() {
                                         {/* Price */}
                                         <div>
                                             <div className="flex items-baseline gap-1">
-                                                <span className="text-4xl font-bold text-white">{plan.price}</span>
+                                                <span className="text-4xl font-bold text-white">{`$${plan.id === 'free' ? 0 : Number(_sub?.unit_amount_decimal) / 100}`}</span>
                                                 <span className="text-gray-400">/{plan.period}</span>
                                             </div>
                                         </div>
