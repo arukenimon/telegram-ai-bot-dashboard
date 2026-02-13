@@ -38,13 +38,8 @@ export async function GET(
 
       console.error("Health check: Bot host unreachable:", message);
 
-      // Log the failure
-      await supabase.from("bot_logs").insert({
-        bot_id: null,
-        event: "health_check",
-        message: `Health check failed: Bot host unreachable — ${message}`,
-        metadata: { error: message },
-      });
+      // Note: Cannot log to bot_logs (requires bot_id). Log to console.
+      console.error("Health check: Bot host unreachable —", message);
 
       return NextResponse.json({
         success: false,
@@ -99,7 +94,7 @@ export async function GET(
 
         await supabase.from("bot_logs").insert({
           bot_id: bot.id,
-          event: "health_check",
+          event_type: "health_check",
           message: `Status synced: ${bot.status} → ${expectedStatus}`,
           metadata: { pm2Status, previousStatus: bot.status },
         });

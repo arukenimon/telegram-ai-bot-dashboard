@@ -3,25 +3,51 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
-import type { Bot, BotAction } from "@/types";
+import type { Bot } from "@/types";
 import { BotCard } from "@/components/dashboard/bot-card";
 import { BotCardSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { ToastContainer } from "@/components/ui/toast-container";
 import { useToast } from "@/hooks/use-toast";
-import { Bot as BotIcon, Plus, Search } from "lucide-react";
+import { Bot as BotIcon, Plus, Search, Sparkles } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { UserClientController } from "@/controllers/User/_clientController";
+import { UserAuth } from "@/components/contexts/AuthContextProvider";
+import Link from "next/link";
+
+const SUBSCRIPTION_URL = "/dashboard/subscription";
 
 /**
- * Bots management page — shows all bots with full management controls.
+ * Bots management page — shows all bots with link to details (full controls on detail page).
  */
 export default function BotsPage() {
   const [bots, setBots] = useState<Bot[]>([]);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [freePlanModalOpen, setFreePlanModalOpen] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
   const supabase = createClient();
   const router = useRouter();
+  const { user } = UserAuth();
+  const userController = new UserClientController();
+
+  const { data: subscription } = useQuery({
+    queryKey: ["subscription", user?.id],
+    queryFn: () => userController.getUserSubscription(),
+    enabled: !!user?.id,
+  });
+
+  const isFreePlan = !subscription || subscription?.plan === "free";
+  const atBotLimit = isFreePlan && bots.length >= 1;
+
+  function handleNewBotClick() {
+    if (atBotLimit) {
+      setFreePlanModalOpen(true);
+    } else {
+      router.push("/dashboard/create");
+    }
+  }
 
   const loadBots = useCallback(async () => {
     const {
@@ -54,49 +80,6 @@ export default function BotsPage() {
     return () => clearInterval(interval);
   }, [loadBots]);
 
-  async function handleAction(botId: string, action: BotAction) {
-    setActionLoading(`${botId}-${action}`);
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session) {
-      addToast("Session expired. Please sign in again.", "error");
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/bots/${botId}/action`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ action }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(result.error || `Failed to ${action}`);
-      }
-
-      addToast(
-        `Bot ${action === "delete" ? "deleted" : action + "ed"} successfully`,
-        "success"
-      );
-
-      await loadBots();
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : `Failed to ${action}`;
-      addToast(message, "error");
-    } finally {
-      setActionLoading(null);
-    }
-  }
-
   const filteredBots = bots.filter(
     (bot) =>
       bot.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -119,7 +102,7 @@ export default function BotsPage() {
               running
             </p>
           </div>
-          <Button onClick={() => router.push("/dashboard/create")}>
+          <Button onClick={handleNewBotClick}>
             <Plus className="h-4 w-4" />
             New Bot
           </Button>
@@ -155,7 +138,8 @@ export default function BotsPage() {
                 Launch your first AI-powered Telegram bot in under 60 seconds.
               </p>
               <div className="mt-6">
-                <Button onClick={() => router.push("/dashboard/create")}>
+                <Button onClick={handleNewBotClick}>
+                  <Sparkles className="h-4 w-4" />
                   Create Your First Bot
                 </Button>
               </div>
@@ -171,16 +155,56 @@ export default function BotsPage() {
         ) : (
           <div className="space-y-4">
             {filteredBots.map((bot) => (
-              <BotCard
-                key={bot.id}
-                bot={bot}
-                onAction={handleAction}
-                actionLoading={actionLoading}
-              />
+              <BotCard key={bot.id} bot={bot} />
             ))}
           </div>
         )}
       </div>
+
+        {/* Free Plan Limit Modal */}
+        <Modal
+          open={freePlanModalOpen}
+          onClose={() => setFreePlanModalOpen(false)}
+          title="Upgrade to Add More Bots"
+        >
+          <div className="space-y-5">
+            <div className="flex items-start gap-4 rounded-lg bg-[#252525]/50 p-4 border border-[#2a2a2a]">
+              <div className="rounded-full p-2.5 bg-amber-500/10 shrink-0">
+                <Sparkles className="h-5 w-5 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-300 leading-relaxed">
+                  You&apos;re currently on the <span className="font-medium text-white">Free plan</span>.
+                  Free accounts are limited to <span className="font-medium text-white">1 bot</span> per account.
+                </p>
+                <p className="mt-2 text-sm text-gray-400">
+                  Subscribe to Pro or Enterprise to create more bots and unlock advanced features.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={() => setFreePlanModalOpen(false)}
+                className="sm:order-2"
+              >
+                Cancel
+              </Button>
+              <Link href={SUBSCRIPTION_URL} className="sm:order-1">
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="w-full sm:w-auto"
+                  onClick={() => setFreePlanModalOpen(false)}
+                >
+                  View Plans & Subscribe
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Modal>
 
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </div>
