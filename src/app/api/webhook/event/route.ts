@@ -214,7 +214,13 @@ export async function POST(request: Request) {
     );
 
     if (!safeCompareHex(signature, expectedSignature)) {
-      console.log("[webhook/event] Signature mismatch", signature, expectedSignature);
+      console.log("[webhook/event] Signature mismatch");
+      console.log("[webhook/event]   Received:", signature);
+      console.log("[webhook/event]   Expected:", expectedSignature);
+      console.log("[webhook/event]   Body length:", bodyBuffer.length);
+      console.log("[webhook/event]   Body:", bodyBuffer.toString("utf8"));
+      console.log("[webhook/event]   Timestamp:", timestampHeader);
+      console.log("[webhook/event]   API Key (first 8 chars):", botRow.api_key.substring(0, 8) + "...");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

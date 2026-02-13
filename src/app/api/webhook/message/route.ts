@@ -119,8 +119,9 @@ function validateWebhookPayload(
   ]);
 
   for (const key of Object.keys(payload)) {
-    if (!allowedKeys.has(key)) {
-      return { ok: false, error: `Unexpected field: ${key}` };
+    if (!allowedKeys.has(key)) { // check for unexpected fields to prevent typos and ensure clean data
+      throw new Error(`Unexpected field in payload: ${key}`); // this will be caught and returned as a 400 error
+      //return { ok: false, error: `Unexpected field: ${key}` };
     }
   }
 
@@ -270,10 +271,16 @@ function parseAuthHeader(auth: string | null): { timestamp: string; signature: s
 }
 
 export async function POST(request: Request) {
+  console.log("[webhook/message] ===== Incoming Request =====");
+  console.log("[webhook/message] Method:", request.method);
+  console.log("[webhook/message] URL:", request.url);
+  console.log("[webhook/message] Headers:", Object.fromEntries(request.headers.entries()));
+  
   let timestampHeader = request.headers.get("x-webhook-timestamp");
   let signatureHeader = request.headers.get("x-webhook-signature");
 
   if (!timestampHeader || !signatureHeader) {
+    console.log("[webhook/message] No direct headers, checking Authorization header");
     const authHeader = request.headers.get("authorization");
     const parsed = parseAuthHeader(authHeader);
     if (parsed) {
@@ -285,14 +292,18 @@ export async function POST(request: Request) {
   const now = Date.now();
 
   if (!timestampHeader || !signatureHeader) {
+    console.log("[webhook/message] ❌ Missing webhook headers");
     return NextResponse.json(
       { error: "Missing webhook headers. Ensure DASHBOARD_WEBHOOK_URL and bot api_key are set on the bot host." },
       { status: 401 },
     );
   }
 
+  console.log("[webhook/message] ✓ Headers present - timestamp:", timestampHeader);
+  
   const timestampMs = Number(timestampHeader);
   if (!Number.isFinite(timestampMs)) {
+    console.log("[webhook/message] ❌ Invalid timestamp:", timestampHeader);
     return NextResponse.json(
       { error: "Invalid timestamp header" },
       { status: 400 },
@@ -300,6 +311,7 @@ export async function POST(request: Request) {
   }
 
   if (Math.abs(now - timestampMs) > TIMESTAMP_TOLERANCE_MS) {
+    console.log("[webhook/message] ❌ Stale timestamp - diff:", Math.abs(now - timestampMs), "ms");
     return NextResponse.json({ error: "Stale timestamp" }, { status: 401 });
   }
 
@@ -337,12 +349,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
 
+    console.log("[webhook/message] Parsed body:", parsedBody);
+    
     const validation = validateWebhookPayload(parsedBody);
     if (!validation.ok) {
+      console.log("[webhook/message] ❌ Validation failed:", validation.error);
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
     const body = validation.value;
+    console.log("[webhook/message] ✓ Validated payload for botId:", body.botId);
+    
     const supabase = createAdminClient();
     const { data: botRow, error: botError } = await supabase
       .from("bots")
@@ -351,11 +368,13 @@ export async function POST(request: Request) {
       .single();
 
     if (botError || !botRow?.api_key) {
+      console.log("[webhook/message] ❌ Bot not found or no api_key:", body.botId, botError?.message);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const signature = parseSignatureHeader(signatureHeader);
     if (!signature) {
+      console.log("[webhook/message] ❌ Invalid signature header format:", signatureHeader);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -366,18 +385,28 @@ export async function POST(request: Request) {
     );
 
     if (!safeCompareHex(signature, expectedSignature)) {
+      console.log("[webhook/message] ❌ Signature mismatch");
+      console.log("[webhook/message]   Received:", signature);
+      console.log("[webhook/message]   Expected:", expectedSignature);
+      console.log("[webhook/message]   Body:", bodyBuffer.toString("utf8").substring(0, 200));
+      console.log("[webhook/message]   Timestamp:", timestampHeader);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    console.log("[webhook/message] ✓ Signature verified");
+    
     if (
       checkRateLimit(rateLimitByBot, body.botId, RATE_LIMIT_MAX_PER_BOT, now)
     ) {
+      console.log("[webhook/message] ❌ Rate limit exceeded for bot:", body.botId);
       return NextResponse.json(
         { error: "Rate limit exceeded" },
         { status: 429 },
       );
     }
 
+    console.log("[webhook/message] ✓ Processing message - direction:", body.direction, "type:", body.messageType);
+    
     const inputTokens = body.inputTokens ?? 0;
     const outputTokens = body.outputTokens ?? 0;
 

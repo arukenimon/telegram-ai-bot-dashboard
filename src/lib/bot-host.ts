@@ -163,12 +163,12 @@ export async function restartBot(
   // }
   const body = params
     ? {
-        botName: params.botName,
-        telegramToken: params.telegramToken,
-        botConfig: params.botConfig ?? {},
-        botApiKey: params.botApiKey ?? null,
-        geminiApiKey: params.geminiApiKey ?? null,
-      }
+      botName: params.botName,
+      telegramToken: params.telegramToken,
+      botConfig: params.botConfig ?? {},
+      botApiKey: params.botApiKey ?? null,
+      geminiApiKey: params.geminiApiKey ?? null,
+    }
     : undefined;
 
   const [localResult, prodResult] = await Promise.allSettled([
