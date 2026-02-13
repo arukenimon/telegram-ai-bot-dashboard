@@ -218,7 +218,7 @@ export async function POST(
         botName: name.trim(),
         telegramToken: telegramToken.trim(),
         botConfig,
-        apiKey: botApiKey,
+        botApiKey: botApiKey,
       });
 
       // Update status to running

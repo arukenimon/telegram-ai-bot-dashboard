@@ -281,7 +281,8 @@ export interface BotHostStartParams {
   botName: string;
   telegramToken: string;
   botConfig?: Record<string, unknown>;
-  apiKey?: string | null;
+  /** Per-bot webhook signing key (bots.api_key) */
+  botApiKey?: string | null;
   geminiApiKey?: string | null;
 }
 
