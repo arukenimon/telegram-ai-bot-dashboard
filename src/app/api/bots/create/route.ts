@@ -206,6 +206,7 @@ export async function POST(
         botName: name.trim(),
         telegramToken: telegramToken.trim(),
         botConfig,
+        apiKey: bot.api_key ?? undefined,
       });
 
       // Update status to running
@@ -222,7 +223,7 @@ export async function POST(
       // Log the event
       await supabase.from("bot_logs").insert({
         bot_id: bot.id,
-        event: "started",
+        event_type: "started",
         message: `Bot "${name}" created and started successfully`,
       });
     } catch (hostError: unknown) {
@@ -235,7 +236,7 @@ export async function POST(
 
       await supabase.from("bot_logs").insert({
         bot_id: bot.id,
-        event: "error",
+        event_type: "error",
         message: `Bot created but failed to start: ${errorMessage}`,
       });
     }

@@ -160,7 +160,7 @@ export async function POST(
         try {
           await deleteBot(bot.id);
         } catch {
-          // Bot may already be remov     ed from PM2 — that's fine
+          // Bot may already be removed from PM2 — that's fine
         }
         await supabase
           .from("bots")
@@ -175,7 +175,7 @@ export async function POST(
     // ─── Log the Event ────────────────────────────────
     await supabase.from("bot_logs").insert({
       bot_id: bot.id,
-      event:
+      event_type:
         action === "start"
           ? "started"
           : action === "delete"
@@ -202,6 +202,13 @@ export async function POST(
           updated_at: new Date().toISOString(),
         })
         .eq("id", bot.id);
+
+      // Log failed action to bot_logs
+      await supabase.from("bot_logs").insert({
+        bot_id: bot.id,
+        event_type: "error",
+        message: `Bot ${action} failed: ${errorMessage}`,
+      });
     }
 
     return NextResponse.json(

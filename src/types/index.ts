@@ -173,6 +173,7 @@ export interface RecentActivity {
   bot_name: string;
   event: string;
   message: string | null;
+  metadata?: Record<string, unknown>;
   created_at: string;
 }
 

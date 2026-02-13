@@ -29,7 +29,8 @@ import {
   Square,
   RefreshCw,
   Trash2,
-
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -51,6 +52,14 @@ export default function BotDetailPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [sessionsPage, setSessionsPage] = useState(1);
+
+  const SESSIONS_PER_PAGE = 10;
+  const totalSessionsPages = Math.max(1, Math.ceil(sessions.length / SESSIONS_PER_PAGE));
+  const paginatedSessions = sessions.slice(
+    (sessionsPage - 1) * SESSIONS_PER_PAGE,
+    sessionsPage * SESSIONS_PER_PAGE
+  );
 
   const fetchData = useCallback(async () => {
     const {
@@ -77,13 +86,13 @@ export default function BotDetailPage() {
 
     setBot(botData as Bot);
 
-    // Fetch sessions
+    // Fetch sessions (enough for pagination)
     const { data: sessionsData } = await supabase
       .from("bot_sessions")
       .select("*")
       .eq("bot_id", botId)
       .order("last_message_at", { ascending: false })
-      .limit(20);
+      .limit(100);
 
     if (sessionsData) setSessions(sessionsData as BotSession[]);
 
@@ -117,6 +126,15 @@ export default function BotDetailPage() {
     const interval = setInterval(fetchData, 15_000);
     return () => clearInterval(interval);
   }, [fetchData]);
+
+  useEffect(() => {
+    setSessionsPage(1);
+  }, [botId]);
+
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(sessions.length / SESSIONS_PER_PAGE));
+    if (sessionsPage > maxPage) setSessionsPage(maxPage);
+  }, [sessions.length, sessionsPage]);
 
   async function handleAction(action: BotAction) {
     if (!bot) return;
@@ -323,44 +341,44 @@ export default function BotDetailPage() {
           />
         </div>
 
-        {/* Active Sessions */}
+        {/* Recent Chat Sessions - Table with Pagination */}
         {sessions.length > 0 && (
           <div className="rounded-xl border border-[#2a2a2a] bg-[#1e1e1e] p-5">
             <h3 className="mb-4 text-sm font-medium text-white">
               Recent Chat Sessions
             </h3>
-            <div className="overflow-x-auto">
+
+            {/* Desktop: Table */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#2a2a2a]">
-                    <th className="py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                       User
                     </th>
-                    <th className="py-2 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                       Messages
                     </th>
-                    <th className="py-2 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                       Tokens
                     </th>
-                    <th className="py-2 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                       Last Active
                     </th>
-                    <th className="py-2 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                       Status
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2a2a2a]">
-                  {sessions.map((session) => (
+                  {paginatedSessions.map((session) => (
                     <tr key={session.id} className="hover:bg-[#252525] transition-colors">
                       <td className="py-2.5">
-                        <div>
-                          <span className="text-white">
-                            {session.telegram_username
-                              ? `@${session.telegram_username}`
-                              : session.telegram_user_id || "Unknown"}
-                          </span>
-                        </div>
+                        <span className="text-white">
+                          {session.telegram_username
+                            ? `@${session.telegram_username}`
+                            : session.telegram_user_id || "Unknown"}
+                        </span>
                       </td>
                       <td className="py-2.5 text-right text-gray-300">
                         {session.message_count}
@@ -397,6 +415,83 @@ export default function BotDetailPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile: Card layout */}
+            <div className="sm:hidden space-y-3">
+              {paginatedSessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="rounded-lg border border-[#2a2a2a] bg-[#252525]/30 p-4"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-medium text-white">
+                      {session.telegram_username
+                        ? `@${session.telegram_username}`
+                        : session.telegram_user_id || "Unknown"}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs ${
+                        session.is_active
+                          ? "text-green-400"
+                          : "text-gray-500"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          session.is_active
+                            ? "bg-green-400 animate-pulse"
+                            : "bg-gray-500"
+                        }`}
+                      />
+                      {session.is_active ? "Active" : "Ended"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-gray-400">
+                    <span>Messages: {session.message_count}</span>
+                    <span>Tokens: {formatNumber(session.total_input_tokens + session.total_output_tokens)}</span>
+                    <span className="col-span-2">Last active: {formatDate(session.last_message_at)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Pagination */}
+            {totalSessionsPages > 1 && (
+              <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#2a2a2a]">
+                <p className="text-xs text-gray-500 order-2 sm:order-1">
+                  Page {sessionsPage} of {totalSessionsPages}
+                  <span className="ml-2 text-gray-600">
+                    ({sessions.length} session{sessions.length !== 1 ? "s" : ""} total)
+                  </span>
+                </p>
+                <div className="flex items-center gap-2 order-1 sm:order-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={sessionsPage <= 1}
+                    onClick={() => setSessionsPage((p) => Math.max(1, p - 1))}
+                    className="h-8 px-2"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={sessionsPage >= totalSessionsPages}
+                    onClick={() =>
+                      setSessionsPage((p) =>
+                        Math.min(totalSessionsPages, p + 1)
+                      )
+                    }
+                    className="h-8 px-2"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

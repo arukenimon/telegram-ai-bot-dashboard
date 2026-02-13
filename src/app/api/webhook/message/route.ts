@@ -54,7 +54,11 @@ function parseSignatureHeader(signatureHeader: string): string | null {
   return raw.toLowerCase();
 }
 
-function computeSignature(secret: string, timestamp: string, body: Buffer): string {
+function computeSignature(
+  secret: string,
+  timestamp: string,
+  body: Buffer,
+): string {
   return createHmac("sha256", secret)
     .update(timestamp)
     .update(".")
@@ -139,7 +143,10 @@ function validateWebhookPayload(
     return { ok: false, error: "botId is required" };
   }
 
-  if (typeof telegramChatId !== "string" || telegramChatId.trim().length === 0) {
+  if (
+    typeof telegramChatId !== "string" ||
+    telegramChatId.trim().length === 0
+  ) {
     return { ok: false, error: "telegramChatId is required" };
   }
 
@@ -160,7 +167,10 @@ function validateWebhookPayload(
   }
 
   if (messageType !== undefined) {
-    if (typeof messageType !== "string" || !ALLOWED_MESSAGE_TYPES.has(messageType)) {
+    if (
+      typeof messageType !== "string" ||
+      !ALLOWED_MESSAGE_TYPES.has(messageType)
+    ) {
       return { ok: false, error: "messageType is invalid" };
     }
   }
@@ -185,10 +195,16 @@ function validateWebhookPayload(
 
   if (responseTimeMs !== undefined) {
     if (responseTimeMs === null || typeof responseTimeMs !== "number") {
-      return { ok: false, error: "responseTimeMs must be a non-negative number" };
+      return {
+        ok: false,
+        error: "responseTimeMs must be a non-negative number",
+      };
     }
     if (!Number.isFinite(responseTimeMs) || responseTimeMs < 0) {
-      return { ok: false, error: "responseTimeMs must be a non-negative number" };
+      return {
+        ok: false,
+        error: "responseTimeMs must be a non-negative number",
+      };
     }
   }
 
@@ -210,16 +226,23 @@ function validateWebhookPayload(
     direction: direction as "inbound" | "outbound",
   };
 
-  if (telegramUserId !== undefined) normalized.telegramUserId = telegramUserId as string;
-  if (telegramUsername !== undefined) normalized.telegramUsername = telegramUsername as string;
+  if (telegramUserId !== undefined)
+    normalized.telegramUserId = telegramUserId as string;
+  if (telegramUsername !== undefined)
+    normalized.telegramUsername = telegramUsername as string;
   if (messageText !== undefined) normalized.messageText = messageText as string;
-  if (messageType !== undefined) normalized.messageType = messageType as WebhookMessagePayload["messageType"];
+  if (messageType !== undefined)
+    normalized.messageType =
+      messageType as WebhookMessagePayload["messageType"];
   if (inputTokens !== undefined) normalized.inputTokens = inputTokens as number;
-  if (outputTokens !== undefined) normalized.outputTokens = outputTokens as number;
-  if (responseTimeMs !== undefined) normalized.responseTimeMs = responseTimeMs as number;
+  if (outputTokens !== undefined)
+    normalized.outputTokens = outputTokens as number;
+  if (responseTimeMs !== undefined)
+    normalized.responseTimeMs = responseTimeMs as number;
   if (sessionKey !== undefined) normalized.sessionKey = sessionKey as string;
   if (model !== undefined) normalized.model = model as string;
-  if (metadata !== undefined) normalized.metadata = metadata as Record<string, unknown>;
+  if (metadata !== undefined)
+    normalized.metadata = metadata as Record<string, unknown>;
 
   return { ok: true, value: normalized };
 }
@@ -237,18 +260,43 @@ function validateWebhookPayload(
  *   3. bots — increment aggregate counters directly
  *   4. bot_sessions — conversation session tracking
  */
+function parseAuthHeader(auth: string | null): { timestamp: string; signature: string } | null {
+  if (!auth?.startsWith("Webhook ")) return null;
+  const rest = auth.slice(8).trim();
+  const timestampMatch = rest.match(/timestamp=([^,\s]+)/);
+  const signatureMatch = rest.match(/signature=([^,\s]+)/);
+  if (!timestampMatch?.[1] || !signatureMatch?.[1]) return null;
+  return { timestamp: timestampMatch[1], signature: signatureMatch[1] };
+}
+
 export async function POST(request: Request) {
-  const timestampHeader = request.headers.get("x-webhook-timestamp");
-  const signatureHeader = request.headers.get("x-webhook-signature");
+  let timestampHeader = request.headers.get("x-webhook-timestamp");
+  let signatureHeader = request.headers.get("x-webhook-signature");
+
+  if (!timestampHeader || !signatureHeader) {
+    const authHeader = request.headers.get("authorization");
+    const parsed = parseAuthHeader(authHeader);
+    if (parsed) {
+      timestampHeader = parsed.timestamp;
+      signatureHeader = parsed.signature;
+    }
+  }
+
   const now = Date.now();
 
   if (!timestampHeader || !signatureHeader) {
-    return NextResponse.json({ error: "Missing webhook headers" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Missing webhook headers. Ensure DASHBOARD_WEBHOOK_URL and bot api_key are set on the bot host." },
+      { status: 401 },
+    );
   }
 
   const timestampMs = Number(timestampHeader);
   if (!Number.isFinite(timestampMs)) {
-    return NextResponse.json({ error: "Invalid timestamp header" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid timestamp header" },
+      { status: 400 },
+    );
   }
 
   if (Math.abs(now - timestampMs) > TIMESTAMP_TOLERANCE_MS) {
@@ -265,7 +313,10 @@ export async function POST(request: Request) {
 
   const contentType = request.headers.get("content-type") || "";
   if (!contentType.toLowerCase().includes("application/json")) {
-    return NextResponse.json({ error: "Unsupported content type" }, { status: 415 });
+    return NextResponse.json(
+      { error: "Unsupported content type" },
+      { status: 415 },
+    );
   }
 
   const clientIp = getClientIp(request);
@@ -318,18 +369,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (checkRateLimit(rateLimitByBot, body.botId, RATE_LIMIT_MAX_PER_BOT, now)) {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+    if (
+      checkRateLimit(rateLimitByBot, body.botId, RATE_LIMIT_MAX_PER_BOT, now)
+    ) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded" },
+        { status: 429 },
+      );
     }
 
     const inputTokens = body.inputTokens ?? 0;
     const outputTokens = body.outputTokens ?? 0;
 
     // Log when outbound message has no tokens (helps debug token tracking)
-    if (body.direction === "outbound" && inputTokens === 0 && outputTokens === 0) {
+    if (
+      body.direction === "outbound" &&
+      inputTokens === 0 &&
+      outputTokens === 0
+    ) {
       console.warn(
         "[webhook/message] Outbound message with 0 tokens — bot host may not be sending usageMetadata",
-        { botId: body.botId, model: body.model }
+        { botId: body.botId, model: body.model },
       );
     }
 
@@ -355,44 +415,62 @@ export async function POST(request: Request) {
       });
 
       if (msgError) {
-        console.error("[webhook/message] Insert chat_messages error:", msgError.message);
+        console.error(
+          "[webhook/message] Insert chat_messages error:",
+          msgError.message,
+        );
       }
     } catch (err) {
-      console.error("[webhook/message] chat_messages table may not exist:", err);
+      console.error(
+        "[webhook/message] chat_messages table may not exist:",
+        err,
+      );
     }
 
     // ── 2. Upsert daily usage ───────────────────────────────
     try {
       const today = new Date().toISOString().split("T")[0];
-      const { error: usageError } = await supabase.rpc("upsert_bot_usage_daily", {
-        p_bot_id: body.botId,
-        p_date: today,
-        p_inbound: body.direction === "inbound" ? 1 : 0,
-        p_outbound: body.direction === "outbound" ? 1 : 0,
-        p_input_tokens: inputTokens,
-        p_output_tokens: outputTokens,
-        p_unique_users: 0,
-        p_error_count: 0,
-        p_avg_response_time_ms: body.responseTimeMs || 0,
-      });
+      const { error: usageError } = await supabase.rpc(
+        "upsert_bot_usage_daily",
+        {
+          p_bot_id: body.botId,
+          p_date: today,
+          p_inbound: body.direction === "inbound" ? 1 : 0,
+          p_outbound: body.direction === "outbound" ? 1 : 0,
+          p_input_tokens: inputTokens,
+          p_output_tokens: outputTokens,
+          p_unique_users: 0,
+          p_error_count: 0,
+          p_avg_response_time_ms: body.responseTimeMs || 0,
+        },
+      );
 
       if (usageError) {
-        console.error("[webhook/message] upsert_bot_usage_daily error:", usageError.message);
+        console.error(
+          "[webhook/message] upsert_bot_usage_daily error:",
+          usageError.message,
+        );
       }
     } catch (err) {
-      console.error("[webhook/message] upsert_bot_usage_daily RPC may not exist:", err);
+      console.error(
+        "[webhook/message] upsert_bot_usage_daily RPC may not exist:",
+        err,
+      );
     }
 
     // ── 3. Increment bot aggregate counters (direct SQL) ────
     // Uses raw SQL to atomically increment counters on the bots table.
     // This avoids race conditions and doesn't need a separate RPC function.
     try {
-      const { error: incrError } = await supabase.rpc("increment_bot_counters", {
-        p_bot_id: body.botId,
-        p_messages: 1,
-        p_input_tokens: inputTokens,
-        p_output_tokens: outputTokens,
-      });
+      const { error: incrError } = await supabase.rpc(
+        "increment_bot_counters",
+        {
+          p_bot_id: body.botId,
+          p_messages: 1,
+          p_input_tokens: inputTokens,
+          p_output_tokens: outputTokens,
+        },
+      );
 
       if (incrError) {
         // Fallback: read current values and increment manually
@@ -408,8 +486,10 @@ export async function POST(request: Request) {
             .from("bots")
             .update({
               total_messages: (currentBot.total_messages || 0) + 1,
-              total_input_tokens: (currentBot.total_input_tokens || 0) + inputTokens,
-              total_output_tokens: (currentBot.total_output_tokens || 0) + outputTokens,
+              total_input_tokens:
+                (currentBot.total_input_tokens || 0) + inputTokens,
+              total_output_tokens:
+                (currentBot.total_output_tokens || 0) + outputTokens,
               updated_at: new Date().toISOString(),
             })
             .eq("id", body.botId);
@@ -465,7 +545,7 @@ export async function POST(request: Request) {
     console.error("[webhook/message] Error:", err);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
