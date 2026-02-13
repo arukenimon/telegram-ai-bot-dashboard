@@ -15,6 +15,7 @@ import { User, Mail, Shield, CreditCard } from "lucide-react";
 import { UserAuth } from "@/components/contexts/AuthContextProvider";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserClientController } from "@/controllers/User/_clientController";
+import moment from "moment";
 
 /**
  * Settings page — user profile and account management.
@@ -160,19 +161,10 @@ export default function SettingsPage() {
   const isPaidPlan = currentPlan !== "free";
   const isCancellationScheduled = Boolean(subscription?.cancel_at_period_end);
 
-  const formatDate = (value?: string | null) => {
-    if (!value) return "—";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(date);
-  };
+
 
   const billingPeriod = subscription?.current_period_start && subscription?.current_period_end
-    ? `${formatDate(subscription.current_period_start)} - ${formatDate(subscription.current_period_end)}`
+    ? `${moment(subscription.current_period_start).format("MMM D, YYYY")} - ${moment(subscription.current_period_end).format("MMM D, YYYY")}`
     : "—";
 
   return (
@@ -252,7 +244,7 @@ export default function SettingsPage() {
                       {subscriptionLoading ? (
                         <Skeleton className="h-4 w-24" />
                       ) : (
-                        <span>{formatDate(subscription?.current_period_end)}</span>
+                        <span>{moment(subscription?.current_period_end).format("MMM D, YYYY")}</span>
                       )}
                     </div>
                     {isCancellationScheduled && (
