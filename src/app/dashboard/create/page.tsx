@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { TokenInstructions } from "@/components/auth/token-instructions";
 import { DemoVideo } from "@/components/auth/demo-video";
 import { AllowedUserId } from "@/types";
-import { getModelsForProvider, DEFAULT_MODEL } from "@/lib/ai-models";
+import { getTextModelsForProvider, DEFAULT_MODEL } from "@/lib/ai-models";
 import { X } from "lucide-react";
 
 /**
@@ -251,7 +251,7 @@ export default function CreateBotPage() {
                       onChange={(e) => setModel(e.target.value)}
                       className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
                     >
-                      {getModelsForProvider("google").map((m) => (
+                      {getTextModelsForProvider("google").map((m) => (
                         <option key={m.providerModel} value={m.providerModel}>
                           {m.name} — {m.description}
                         </option>

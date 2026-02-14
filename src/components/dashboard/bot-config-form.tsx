@@ -3,9 +3,10 @@
 import { useState } from "react";
 import type { AllowedUserId, Bot } from "@/types";
 import {
-  getModelsForProvider,
+  getTextModelsForProvider,
   getModelByProviderModel,
   DEFAULT_MODEL,
+  IMAGE_MODEL,
 } from "@/lib/ai-models";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -90,13 +91,13 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
   const [accessMode, setAccessMode] = useState<"public" | "private">(
     bot.bot_config?.accessMode === "public" ? "public" : "private"
   );
-  const [model, setModel] = useState(
-    bot.ai_model && getModelByProviderModel(bot.ai_model)
-      ? bot.ai_model
-      : bot.bot_config?.model && getModelByProviderModel(bot.bot_config.model)
-        ? bot.bot_config.model
-        : DEFAULT_MODEL
-  );
+  const [model, setModel] = useState(() => {
+    const raw = bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL;
+    // Never use image model for text — it's auto-used for image requests only
+    if (raw === IMAGE_MODEL) return DEFAULT_MODEL;
+    const def = getModelByProviderModel(raw);
+    return def ? raw : DEFAULT_MODEL;
+  });
   const [maxTokens, setMaxTokens] = useState(
     String(
       typeof bot.bot_config?.maxTokens === "number" && bot.bot_config.maxTokens >= 256
@@ -170,6 +171,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         : 8192;
       const normalizedAllowedUserIds = allowedUserIds;
 
+      const safeModel = model === IMAGE_MODEL ? DEFAULT_MODEL : model;
       const botConfigUpdate = {
         ...(bot.bot_config ?? {}),
         systemPrompt: personality.trim(),
@@ -177,7 +179,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         maxTokens: safeMaxTokens,
         accessMode: normalizedAccessMode,
         allowedUserIds: normalizedAllowedUserIds,
-        model,
+        model: safeModel,
         memoryEnabled: (bot.bot_config as { memoryEnabled?: boolean })?.memoryEnabled ?? true,
         webSearchEnabled: (bot.bot_config as { webSearchEnabled?: boolean })?.webSearchEnabled ?? true,
         skillsEnabled: (bot.bot_config as { skillsEnabled?: boolean })?.skillsEnabled ?? true,
@@ -188,7 +190,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
         .from("bots")
         .update({
           name: botName.trim(),
-          ai_model: model,
+          ai_model: safeModel,
           bot_config: botConfigUpdate,
           updated_at: new Date().toISOString(),
         })
@@ -336,7 +338,7 @@ export function BotConfigForm({ bot, onClose }: BotConfigFormProps) {
           onChange={(e) => setModel(e.target.value)}
           className="w-full rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500/50"
         >
-          {getModelsForProvider("google").map((m) => (
+          {getTextModelsForProvider("google").map((m) => (
             <option key={m.providerModel} value={m.providerModel}>
               {m.name} — {m.description}
             </option>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-server";
 import type { WebhookBotConfigRequest, WebhookBotConfigResponse } from "@/types";
 import { createHmac, timingSafeEqual } from "crypto";
+import { IMAGE_MODEL } from "@/lib/ai-models";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1000;
@@ -194,9 +195,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
     }
 
+    const botConfig = botRow?.bot_config ?? {};
     const response: WebhookBotConfigResponse = {
       success: true,
-      botConfig: botRow?.bot_config ?? null,
+      botConfig: {
+        ...(typeof botConfig === "object" ? botConfig : {}),
+        imageModel: IMAGE_MODEL,
+      },
     };
 
     return NextResponse.json(response);

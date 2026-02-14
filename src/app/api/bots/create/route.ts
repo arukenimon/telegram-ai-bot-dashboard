@@ -7,6 +7,7 @@ import type { AllowedUserId, ApiResponse, Plan } from "@/types";
 import {
   isValidModel,
   DEFAULT_MODEL,
+  IMAGE_MODEL,
 } from "@/lib/ai-models";
 import { randomBytes } from "crypto";
 
@@ -92,6 +93,15 @@ export async function POST(
         { status: 400 }
       );
     }
+    if (resolvedModel === IMAGE_MODEL) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Image model cannot be selected for text. It is used automatically for image requests.",
+        },
+        { status: 400 }
+      );
+    }
 
     // ─── Ensure Profile Exists ─────────────────────────
     // The trigger should create a profile on signup, but we
@@ -170,6 +180,7 @@ export async function POST(
       accessMode: normalizedAccessMode,
       allowedUserIds: safeAllowedUserIds,
       model: resolvedModel,
+      imageModel: IMAGE_MODEL,
     };
 
     const { data: bot, error: insertError } = await supabase

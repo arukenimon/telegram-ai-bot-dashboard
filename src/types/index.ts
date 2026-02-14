@@ -38,8 +38,10 @@ export interface BotConfig {
   maxTokens: number;
   accessMode?: "public" | "private";
   allowedUserIds?: AllowedUserId[];
-  /** OpenClaw-style: provider/model (e.g. google/gemini-2.5-flash) */
+  /** OpenClaw-style: provider/model (e.g. google/gemini-2.5-flash) — for TEXT only */
   model?: string;
+  /** Image model — hardcoded, auto-used for image requests. Not user-selectable. */
+  imageModel?: string;
 }
 
 export interface Bot {

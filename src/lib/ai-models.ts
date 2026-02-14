@@ -35,8 +35,11 @@ export interface ProviderDef {
 /** Default model when none specified */
 export const DEFAULT_MODEL = "google/gemini-2.5-flash";
 
-/** Gemini models — recommended for chat bots */
-const GEMINI_MODELS: ModelDef[] = [
+/** Image generation model — used automatically for image requests, NOT user-selectable */
+export const IMAGE_MODEL = "google/gemini-2.5-flash-image";
+
+/** Gemini TEXT models — user selects one for chat. Image model is automatic. */
+const GEMINI_TEXT_MODELS: ModelDef[] = [
   {
     id: "gemini-2.5-pro",
     name: "Gemini 2.5 Pro",
@@ -67,15 +70,20 @@ const GEMINI_MODELS: ModelDef[] = [
     tier: "flash-lite",
     description: "Cost-efficient, high throughput",
   },
+];
+
+/** All Gemini models (text + image) for lookup — image model not in user dropdown */
+const GEMINI_MODELS: ModelDef[] = [
+  ...GEMINI_TEXT_MODELS,
   {
     id: "gemini-2.5-flash-image",
     name: "Nano Banana (Image Gen)",
     providerId: "google",
-    providerModel: "google/gemini-2.5-flash-image",
+    providerModel: IMAGE_MODEL,
     inputLimit: 1_048_576,
     outputLimit: 65_536,
     tier: "flash",
-    description: "Image generation & editing (Nano Banana)",
+    description: "Image generation (auto-used for image requests)",
   },
 ];
 
@@ -110,6 +118,17 @@ export function getModelByProviderModel(providerModel: string): ModelDef | null 
 export function getModelsForProvider(providerId: string): ModelDef[] {
   const provider = PROVIDERS.find((p) => p.id === providerId);
   return provider?.models ?? [];
+}
+
+/**
+ * Get TEXT models only for a provider — excludes image generation model.
+ * Use this for the model selector dropdown; image model is auto-used for image requests.
+ */
+export function getTextModelsForProvider(providerId: string): ModelDef[] {
+  if (providerId === "google") return GEMINI_TEXT_MODELS;
+  return getModelsForProvider(providerId).filter(
+    (m) => m.providerModel !== IMAGE_MODEL
+  );
 }
 
 /**

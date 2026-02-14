@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-server";
 import { startBot, stopBot, restartBot, deleteBot, statusBot } from "@/lib/bot-host";
 import type { ApiResponse, BotAction } from "@/types";
-import { DEFAULT_MODEL } from "@/lib/ai-models";
+import { DEFAULT_MODEL, IMAGE_MODEL } from "@/lib/ai-models";
 import { randomBytes } from "crypto";
 
 const VALID_ACTIONS: BotAction[] = ["start", "stop", "restart", "delete", "status"];
@@ -92,6 +92,7 @@ export async function POST(
           botConfig: {
             ...(bot.bot_config ?? {}),
             model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+            imageModel: IMAGE_MODEL,
             systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
             temperature: bot.bot_config?.temperature ?? 0.7,
             maxTokens: bot.bot_config?.maxTokens ?? 8192,
@@ -133,6 +134,7 @@ export async function POST(
             botConfig: {
               ...(bot.bot_config ?? {}),
               model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+              imageModel: IMAGE_MODEL,
               systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
               temperature: bot.bot_config?.temperature ?? 0.7,
               maxTokens: bot.bot_config?.maxTokens ?? 8192,
@@ -159,6 +161,7 @@ export async function POST(
                   botConfig: {
                   ...(bot.bot_config ?? {}),
                   model: bot.ai_model ?? bot.bot_config?.model ?? DEFAULT_MODEL,
+                  imageModel: IMAGE_MODEL,
                   systemPrompt: bot.bot_config?.systemPrompt ?? "You are a helpful AI assistant.",
                   temperature: bot.bot_config?.temperature ?? 0.7,
                   maxTokens: bot.bot_config?.maxTokens ?? 8192,
