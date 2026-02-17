@@ -89,7 +89,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
 | `SUPABASE_SECRET_KEY` | Supabase secret key (server-side only) | Supabase Dashboard → Settings → API Keys → Secret key |
 | `BOT_HOST_URL` | URL of the Bot Manager API on your GCP VM | e.g., `https://bothost.openclaw.com` |
 | `BOT_HOST_API_KEY` | Shared secret to authenticate dashboard → Bot Manager calls | Generate a long random string |
-| `CRON_SECRET` | Secret for Vercel Cron job authentication | Generate a long random string |
+| `CRON_SECRET` | Required secret for Vercel Cron authentication (startup fails if missing) | Generate a long random string |
  
 > **Security:** `SUPABASE_SECRET_KEY`, `BOT_HOST_API_KEY`, and `CRON_SECRET` are server-side only. Never prefix them with `NEXT_PUBLIC_`.
 
@@ -153,7 +153,7 @@ src/
 3. Add all environment variables (see table above)
 4. Deploy
 
-The `vercel.json` configures a cron job that calls `/api/cron/health` every 5 minutes to sync bot statuses between the GCP VM and Supabase.
+The `vercel.json` configures a cron job that calls `/api/cron/health` every 5 minutes to sync bot statuses between the GCP VM and Supabase. Requests must include `Authorization: Bearer <CRON_SECRET>`.
 
 ---
 

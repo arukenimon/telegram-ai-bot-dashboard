@@ -3,6 +3,27 @@ import { createAdminClient } from "@/lib/supabase-server";
 import { getBotHostStatus } from "@/lib/bot-host";
 import type { ApiResponse } from "@/types";
 
+const CRON_SECRET = process.env.CRON_SECRET;
+
+if (!CRON_SECRET) {
+  throw new Error(
+    "Missing CRON_SECRET. Refusing to serve /api/cron/health without auth."
+  );
+}
+
+function logCronUnauthorized(request: NextRequest, reason: string): void {
+  console.warn("[SECURITY][CRON_UNAUTHORIZED]", {
+    reason,
+    path: request.nextUrl.pathname,
+    ip:
+      request.headers.get("x-forwarded-for") ??
+      request.headers.get("x-real-ip") ??
+      "unknown",
+    userAgent: request.headers.get("user-agent") ?? "unknown",
+    timestamp: new Date().toISOString(),
+  });
+}
+
 /**
  * GET /api/cron/health
  *
@@ -13,12 +34,17 @@ import type { ApiResponse } from "@/types";
 export async function GET(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse>> {
-  // ─── Verify Cron Secret ─────────────────────────────
-  // Vercel sends the CRON_SECRET header for cron jobs
   const authHeader = request.headers.get("Authorization");
-  const cronSecret = process.env.CRON_SECRET;
+  if (!authHeader) {
+    logCronUnauthorized(request, "missing_authorization_header");
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (authHeader !== `Bearer ${CRON_SECRET}`) {
+    logCronUnauthorized(request, "invalid_authorization_header");
     return NextResponse.json(
       { success: false, error: "Unauthorized" },
       { status: 401 }
@@ -28,7 +54,6 @@ export async function GET(
   try {
     const supabase = createAdminClient();
 
-    // ─── Fetch PM2 Status from Bot Manager ────────────
     let hostStatus;
     try {
       hostStatus = await getBotHostStatus();
@@ -38,16 +63,12 @@ export async function GET(
 
       console.error("Health check: Bot host unreachable:", message);
 
-      // Note: Cannot log to bot_logs (requires bot_id). Log to console.
-      console.error("Health check: Bot host unreachable —", message);
-
       return NextResponse.json({
         success: false,
         error: "Bot host unreachable",
       });
     }
 
-    // ─── Get All Active Bots from Supabase ────────────
     const { data: dbBots } = await supabase
       .from("bots")
       .select("id, status")
@@ -57,7 +78,6 @@ export async function GET(
       return NextResponse.json({ success: true, data: { synced: 0 } });
     }
 
-    // Build a map of PM2 process statuses
     const pm2StatusMap = new Map<string, string>();
     for (const proc of hostStatus.bots) {
       pm2StatusMap.set(proc.processName, proc.status);
@@ -65,12 +85,10 @@ export async function GET(
 
     let syncCount = 0;
 
-    // ─── Sync Discrepancies ───────────────────────────
     for (const bot of dbBots) {
       const processName = `bot-${bot.id}`;
       const pm2Status = pm2StatusMap.get(processName);
 
-      // Map PM2 status to our status
       let expectedStatus: string | null = null;
 
       if (pm2Status === "online") {
@@ -78,11 +96,9 @@ export async function GET(
       } else if (pm2Status === "stopped" || pm2Status === "errored") {
         expectedStatus = pm2Status === "errored" ? "error" : "stopped";
       } else if (!pm2Status && bot.status === "running") {
-        // Process not found in PM2 but DB says running — it crashed
         expectedStatus = "error";
       }
 
-      // Update if discrepancy found
       if (expectedStatus && expectedStatus !== bot.status) {
         await supabase
           .from("bots")
@@ -95,13 +111,12 @@ export async function GET(
         await supabase.from("bot_logs").insert({
           bot_id: bot.id,
           event_type: "health_check",
-          message: `Status synced: ${bot.status} → ${expectedStatus}`,
+          message: `Status synced: ${bot.status} -> ${expectedStatus}`,
           metadata: { pm2Status, previousStatus: bot.status },
         });
 
         syncCount++;
       } else {
-        // Just update the timestamp
         await supabase
           .from("bots")
           .update({ updated_at: new Date().toISOString() })
