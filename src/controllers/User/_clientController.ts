@@ -15,6 +15,7 @@ export class UserClientController extends SupabaseClientController {
     public async getUserSubscription() {
         const supabase = await this.getClient();
         const user = await this.getUser();
+
         if (!user) return null;
 
         try {

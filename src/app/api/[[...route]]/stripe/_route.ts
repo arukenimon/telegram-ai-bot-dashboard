@@ -258,7 +258,7 @@ export async function registerStripeRoutes(app: IHonoApp) {
             } else {
                 console.log('unhandled event:', event);
             }
-            // Return a response to acknowledge receipt of the event
+            // Return a response to acknowledge receipt of the event, so Stripe doesn't retry sending it. We do this regardless of whether we had a handler for the event type or not, because we don't want Stripe to keep retrying unhandled events. If we had an error in our handler, we would throw an error which would cause us to return a 500 response, and Stripe would retry the event until it succeeds or reaches its retry limit.
             return c.json({ received: true });
         }
     }),

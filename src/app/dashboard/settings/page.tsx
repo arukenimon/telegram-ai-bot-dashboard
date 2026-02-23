@@ -69,7 +69,7 @@ export default function SettingsPage() {
     enabled: Boolean(user?.id),
   })
 
-  // useEffect(() => )
+  useEffect(() => console.log("Subscription data:", data), [data]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -156,7 +156,7 @@ export default function SettingsPage() {
     stripe_subscription_id?: string | null;
   } | null;
 
-  const currentPlan = (subscription?.plan || profile?.plan || "free") as string;
+  const currentPlan = (subscription?.plan || "free") as string;
   const subscriptionLoading = isLoading || isFetching;
   const isPaidPlan = currentPlan !== "free";
   const isCancellationScheduled = Boolean(subscription?.cancel_at_period_end);
@@ -221,49 +221,54 @@ export default function SettingsPage() {
                 <CreditCard className="h-4 w-4 text-teal-400" />
                 <h2 className="text-sm font-medium text-white">Plan</h2>
               </div>
+              <span
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[currentPlan] || planColors.free}`}
+              >
+                {planLabel[currentPlan] || "Free"}
+              </span>
               <div className="flex items-center justify-between gap-4">
-                <div>
-                  <span
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${planColors[currentPlan] || planColors.free}`}
-                  >
-                    {planLabel[currentPlan] || "Free"}
-                  </span>
-                  <div className="mt-3 space-y-1 text-sm text-gray-400">
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-500">Billing period:</span>
-                      {subscriptionLoading ? (
-                        <Skeleton className="h-4 w-36" />
-                      ) : (
-                        <span>{billingPeriod}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-500">
-                        {isCancellationScheduled ? "Ends on:" : "Renews on:"}
-                      </span>
-                      {subscriptionLoading ? (
-                        <Skeleton className="h-4 w-24" />
-                      ) : (
-                        <span>{moment(subscription?.current_period_end).format("MMM D, YYYY")}</span>
-                      )}
-                    </div>
-                    {isCancellationScheduled && (
-                      <div className="text-xs text-amber-300/80">
-                        Cancellation scheduled at period end.
+                {currentPlan !== "free" && (
+                  <>
+                    <div className="mt-3 space-y-1 text-sm text-gray-400">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-500">Billing period:</span>
+                          {subscriptionLoading ? (
+                            <Skeleton className="h-4 w-36" />
+                          ) : (
+                            <span>{billingPeriod}</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-500">
+                            {isCancellationScheduled ? "Ends on:" : "Renews on:"}
+                          </span>
+                          {subscriptionLoading ? (
+                            <Skeleton className="h-4 w-24" />
+                          ) : (
+                            <span>{moment(subscription?.current_period_end).format("MMM D, YYYY")}</span>
+                          )}
+                        </div>
+                        {isCancellationScheduled && (
+                          <div className="text-xs text-amber-300/80">
+                            Cancellation scheduled at period end.
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    disabled={!isPaidPlan || subscriptionLoading || isCancellationScheduled}
-                    onClick={() => setCancelOpen(true)}
-                  >
-                    {isCancellationScheduled ? "Cancellation Scheduled" : "Cancel Plan"}
-                  </Button>
-                </div>
+
+                    </div>
+                    <div className="flex items-center">
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={!isPaidPlan || subscriptionLoading || isCancellationScheduled}
+                        onClick={() => setCancelOpen(true)}
+                      >
+                        {isCancellationScheduled ? "Cancellation Scheduled" : "Cancel Plan"}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             </Card>
 
